@@ -11,6 +11,7 @@ cargo +1.96.1 clippy --offline --locked --all-targets -- -D warnings
 cargo +1.96.1 build --offline --locked --release --bins --examples
 python3 tests/test_workspace_parity.py
 python3 tests/test_shift_s.py
+python3 tests/test_workspace_bar.py
 python3 tests/test_retired_shortcuts.py
 python3 tests/test_close_event.py
 python3 tests/test_workspace_cli.py

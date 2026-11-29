@@ -17,6 +17,9 @@ pub enum Action {
     MoveNext,
     Cleanup,
     Snapshot,
+    BarSnapshot,
+    BarFocus(i64, i64),
+    BarScratchpad(i64, usize),
     Migrate,
     Closed(i64),
     FocusWorkspace(i64),
@@ -24,6 +27,14 @@ pub enum Action {
 impl Action {
     pub fn parse(args: &[String]) -> Result<Self> {
         match args {
+            [name, source, target] if name == "bar-focus" || name == "bar-scratchpad" => {
+                let source = source.parse::<i64>().ok().filter(|id| (1..=MAX_ID).contains(id)).ok_or("invalid source workspace")?;
+                let target = target.parse::<i64>().ok().filter(|id| (1..=MAX_ID).contains(id)).ok_or("invalid bar target")?;
+                if name == "bar-focus" { return Ok(Self::BarFocus(source, target)); }
+                if !(1..=5).contains(&target) { return Err("invalid scratchpad slot".into()); }
+                Ok(Self::BarScratchpad(source, target as usize))
+            },
+            [name] if name == "bar-snapshot" => Ok(Self::BarSnapshot),
             [name]=>match name.as_str() {"cycle"=>Ok(Self::Cycle),"create-empty"=>Ok(Self::CreateEmpty),"create-empty-and-launch"=>Ok(Self::CreateEmptyAndLaunch),"isolate-or-previous"=>Ok(Self::IsolateOrPrevious),"move-next"=>Ok(Self::MoveNext),"cleanup"=>Ok(Self::Cleanup),"snapshot"=>Ok(Self::Snapshot),"migrate"=>Ok(Self::Migrate),_=>Err("unknown workspace command".into())},
             [name,id] if !id.is_empty() && id.bytes().all(|c|c.is_ascii_digit()) => {
                 let id=id.parse::<i64>().map_err(|_|"workspace argument out of range")?;
@@ -487,6 +498,101 @@ impl<N: Native, S: Store> Controller<N, S> {
             .collect();
         Ok(json!({"active_workspace_id":current,"workspaces":rows}))
     }
+    fn numbered_scratchpad(owner: &str, slot: usize) -> Result<String> {
+        let suffix = ["ai", "notes", "tasks", "4", "5"]
+            .get(slot.wrapping_sub(1))
+            .ok_or("invalid scratchpad slot")?;
+        if owner == "neutral" {
+            Ok(format!("special:session-{suffix}"))
+        } else if owner.len() == 36
+            && owner.bytes().enumerate().all(|(i, b)| {
+                if [8, 13, 18, 23].contains(&i) {
+                    b == b'-'
+                } else {
+                    b.is_ascii_digit() || (b'a'..=b'f').contains(&b)
+                }
+            })
+        {
+            Ok(format!("special:sm-{owner}-{suffix}"))
+        } else {
+            Err("invalid scratchpad owner".into())
+        }
+    }
+
+    fn bar_snapshot(&mut self) -> Result<Value> {
+        let state = self.read_state()?;
+        let monitors = array(self.native.query("monitors")?)?;
+        let monitor = monitors
+            .iter()
+            .find(|m| m["focused"].as_bool() == Some(true))
+            .or_else(|| {
+                if monitors.len() == 1 {
+                    monitors.first()
+                } else {
+                    None
+                }
+            })
+            .ok_or("missing focused monitor")?;
+        let current = id(&monitor["activeWorkspace"])?;
+        let special = monitor["specialWorkspace"]["name"].as_str().unwrap_or("");
+        let clients = array(self.native.query("clients")?)?;
+        let owner = state.owner(current);
+        let workspaces: Vec<_> = state
+            .order
+            .iter()
+            .filter(|ws| {
+                state.owner(**ws) == owner
+                    && (monitors
+                        .iter()
+                        .any(|m| m["activeWorkspace"]["id"].as_i64() == Some(**ws))
+                        || clients.iter().any(|c| client_ws(c) == **ws))
+            })
+            .map(|ws| json!({"id":ws}))
+            .collect();
+        let mut scratchpads = Vec::new();
+        for slot in 1..=5 {
+            let name = Self::numbered_scratchpad(owner, slot)?;
+            if clients
+                .iter()
+                .any(|c| c["workspace"]["name"].as_str() == Some(&name))
+            {
+                scratchpads.push(json!({"slot":slot,"active":special==name}));
+            }
+        }
+        Ok(
+            json!({"active_workspace_id":current,"special_visible":!special.is_empty(),"workspaces":workspaces,"scratchpads":scratchpads}),
+        )
+    }
+
+    fn bar_select(&mut self, source: i64, target: i64, scratchpad: bool) -> Result<()> {
+        let mut state = self.read_state()?;
+        let owner = state.owner(source);
+        let guard = format!(
+            "local active=hl.get_active_workspace(); if #hl.get_monitors() ~= 1 or not active or active.id ~= {source} then error('workspace context changed') end; "
+        );
+        let command = if scratchpad {
+            let name = Self::numbered_scratchpad(owner, target as usize)?;
+            let suffix = &name[8..];
+            format!(
+                "{guard} local ws=hl.get_workspace(\"{name}\"); if not ws or #hl.get_workspace_windows(ws.id)==0 then return end; hl.dispatch(hl.dsp.workspace.toggle_special(\"{suffix}\"))"
+            )
+        } else {
+            if !state.order.contains(&target) || state.owner(target) != owner {
+                return Ok(());
+            }
+            format!(
+                "{guard} if not hl.get_workspace({target}) then return end; local sp=hl.get_active_special_workspace(); if sp and sp.name:match('^special:[%w_:%-]+$') then hl.dispatch(hl.dsp.workspace.toggle_special(sp.name:sub(9))) elseif sp and sp.id~=0 then error('invalid scratchpad') end; if {target}~={source} then hl.dispatch(hl.dsp.focus({{workspace={target}}})) end"
+            )
+        };
+        self.native.ctl(&["eval", &command])?;
+        if !scratchpad && self.active()? == target {
+            state
+                .preferred
+                .insert(state.owner(target).to_owned(), target);
+            self.cleanup(&mut state)?;
+        }
+        Ok(())
+    }
     pub fn dismiss_scratchpad(&mut self) -> Result<bool> {
         let monitors = array(self.native.query("monitors")?)?;
         let monitor = monitors
@@ -538,6 +644,16 @@ impl<N: Native, S: Store> Controller<N, S> {
         if action == Action::Snapshot {
             return self.snapshot().map(Some);
         }
+        match action {
+            Action::BarSnapshot => return self.bar_snapshot().map(Some),
+            Action::BarFocus(source, target) => {
+                return self.bar_select(source, target, false).map(|()| None);
+            }
+            Action::BarScratchpad(source, slot) => {
+                return self.bar_select(source, slot as i64, true).map(|()| None);
+            }
+            _ => {}
+        }
         let mut state = self.load()?;
         match action {
             Action::Cycle => self.cycle(&mut state)?,
@@ -555,7 +671,10 @@ impl<N: Native, S: Store> Controller<N, S> {
                 }
             }
             Action::Migrate => {}
-            Action::Snapshot => unreachable!(),
+            Action::Snapshot
+            | Action::BarSnapshot
+            | Action::BarFocus(..)
+            | Action::BarScratchpad(..) => unreachable!(),
         }
         Ok(None)
     }

@@ -27,8 +27,13 @@ Scope {
         sessionService: sessionState
     }
 
-    property var workspaceRows: []
-    property int focusedWorkspaceId: 0
+    property var workspaceBar: ({workspaces: [], scratchpads: [], active_workspace_id: 0, special_visible: false})
+    function selectWorkspace(kind, id) {
+        if (!workspaceFocusProcess.running && !workspaceListProcess.running && workspaceBar.active_workspace_id > 0) {
+            workspaceFocusProcess.argumentsList = [kind, String(workspaceBar.active_workspace_id), String(id)];
+            workspaceFocusProcess.running = true;
+        }
+    }
 
     function refreshWorkspaces() {
         if (!workspaceListProcess.running)
@@ -38,15 +43,15 @@ Scope {
     Process {
         id: workspaceListProcess
         // IDs are stable identities; the controller owns order and session scope.
-        command: [Quickshell.env("HOME") + "/.local/bin/workspace-controller", "snapshot"]
+        command: [Quickshell.env("HOME") + "/.local/bin/workspace-controller", "bar-snapshot"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     const result = JSON.parse(text);
-                    if (!Array.isArray(result.workspaces) || !Number.isInteger(result.active_workspace_id))
-                        throw new Error("invalid workspace snapshot");
-                    root.workspaceRows = result.workspaces;
-                    root.focusedWorkspaceId = result.active_workspace_id;
+                    if (!Array.isArray(result.workspaces) || !Array.isArray(result.scratchpads)
+                            || typeof result.special_visible !== "boolean" || !Number.isInteger(result.active_workspace_id))
+                        throw new Error("invalid workspace bar snapshot");
+                    root.workspaceBar = result;
                 } catch (error) {
                     console.warn("Unable to refresh Hyprland workspaces:", error);
                 }
@@ -56,8 +61,9 @@ Scope {
 
     Process {
         id: workspaceFocusProcess
-        property int workspaceId: 0
-        command: [Quickshell.env("HOME") + "/.local/bin/workspace-controller", "focus-workspace", String(workspaceId)]
+        property var argumentsList: []
+        command: [Quickshell.env("HOME") + "/.local/bin/workspace-controller"].concat(argumentsList)
+        onExited: root.refreshWorkspaces()
     }
 
     Connections {
@@ -703,25 +709,52 @@ Scope {
                         spacing: 6
 
                         Repeater {
-                            model: root.workspaceRows
-
+                            model: root.workspaceBar.scratchpads
                             delegate: Rectangle {
+                                id: scratchpadTile
                                 required property var modelData
-                                readonly property bool focused: root.focusedWorkspaceId === modelData.id
-
-                                width: Math.max(28, workspaceLabel.implicitWidth + 14)
+                                width: 22
                                 height: 22
                                 radius: 4
-                                color: focused ? "#3d5a80" : workspaceMouseArea.containsMouse ? "#2a3140" : "#1b202a"
-                                border.color: "transparent"
-
+                                color: modelData.active ? "#3d5a80" : scratchpadMouse.containsMouse ? "#2a3140" : "#1b202a"
                                 Text {
-                                    id: workspaceLabel
-
                                     anchors.centerIn: parent
-                                    color: parent.focused ? "#ffffff" : "#b9c0cc"
+                                    text: scratchpadTile.modelData.slot
                                     font.pixelSize: 12
-                                    text: modelData.name
+                                    color: scratchpadTile.modelData.active ? "#ffffff" : "#b9c0cc"
+                                }
+                                MouseArea {
+                                    id: scratchpadMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    onClicked: root.selectWorkspace("bar-scratchpad", scratchpadTile.modelData.slot)
+                                }
+                            }
+                        }
+                        Rectangle {
+                            visible: root.workspaceBar.scratchpads.length > 0 && root.workspaceBar.workspaces.length > 0
+                            width: 1
+                            height: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: "#343d4f"
+                        }
+                        Repeater {
+                            model: root.workspaceBar.workspaces
+
+                            delegate: Item {
+                                id: workspaceTile
+                                required property var modelData
+                                readonly property bool focused: !root.workspaceBar.special_visible
+                                    && root.workspaceBar.active_workspace_id === modelData.id
+                                width: 22
+                                height: 22
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: workspaceTile.focused ? 10 : 8
+                                    height: width
+                                    radius: width / 2
+                                    color: workspaceTile.focused ? "#83b5e8" : workspaceMouseArea.containsMouse ? "#b9c0cc" : "#717d91"
                                 }
 
                                 MouseArea {
@@ -729,12 +762,7 @@ Scope {
 
                                     anchors.fill: parent
                                     hoverEnabled: true
-                                    onClicked: {
-                                        if (!workspaceFocusProcess.running) {
-                                            workspaceFocusProcess.workspaceId = modelData.id;
-                                            workspaceFocusProcess.running = true;
-                                        }
-                                    }
+                                    onClicked: root.selectWorkspace("bar-focus", workspaceTile.modelData.id)
                                 }
                             }
                         }

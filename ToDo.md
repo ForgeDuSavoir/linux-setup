@@ -1,5 +1,7 @@
 # To do
 
+- [x] Activate split workspace bar: occupied scoped slots 1–5, ordered unlabelled ordinary dots, active highlight and guarded clicks. Private projection/Lua/CLI checks and qmllint passed. Generation `7a216dfb01f4e04d3c22da73` active after approved Quickshell restart; backup `desktop-cohort/20261129T122016-1okyfm8n`. Live read-only bar snapshot passed and sessions, windows, workspace metadata, startup marker and Git index stayed unchanged.
+
 - [x] Add guarded Shift+S scratchpad-to-current workspace transfer, preserving ordinary navigation. Private tests passed; generation `eccadba12f4d98c0aa3c4539` installed, no Quickshell restart.
 
 - [x] Pin Fit Scroller v0.1.2 and its verified upstream SHA-256. Installed with the targeted script; prior runtime files already matched the release byte-for-byte, so no reload. Syntax and idempotent reinstall verified.
