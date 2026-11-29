@@ -34,18 +34,7 @@ bash scripts/run-obs-gaming/install_run-obs-gaming.sh
 python3 configs/obs/install_project_launchers.py --apply
 ```
 
-Normal custom-script installation already delegates to these installers; full OBS
-configuration also includes them. Gaming now consistently installs `obs-gaming`,
-using the actual `run-obs-gaming.sh` and `obs-gaming.desktop` source files, not
-the previously nonexistent filename combination. Its legacy uninstaller uses
-the same canonical helper name. Project overrides are user project configuration;
-legacy helper uninstallers do not delete them: explicitly remove a project
-override if returning that project to generic OBS.
-
-These full commands install the **versioned** helpers. The FDS source already
-configures a Logitech C922; this task does not change that source. The live
-migration deliberately used desktop-only mode to retain the existing Android
-camera launcher. No claim is made that hardware behavior was migrated or tested.
+Normal custom-script and full OBS setup include the versioned helpers. Use `--launchers-only` instead if you want to keep a locally customized helper (for example, one using a different camera). The versioned FDS helper is configured for a Logitech C922. Helper uninstallers do not remove project overrides; remove the override explicitly to return a project to generic OBS.
 
 Project source: `--project-source ABSOLUTE_DIR`, else
 `SESSION_MANAGER_PROJECT_SOURCE`, else the v2 Session Manager configuration's
@@ -71,13 +60,6 @@ Publication is per-file atomic, **not** a multi-file transaction. On failure,
 inspect the journal and backups before manually recovering; no automatic rollback.
 Concurrent target changes are refused. Reinstallation of identical content is a
 no-op. Existing installed helper differences are backed up by explicit full mode.
-
-Live desktop-only migration: **2026-11-20**, backup
-`~/.local/state/linux-setup/obs-project-launchers/20261120T133239-erhbc_j8`,
-journal complete. Both global aliases removed and project targets verified;
-second targeted run was a no-op. Installed helpers, generic OBS desktop,
-previous profiles/exclusions/usage and Git index checked unchanged. No real
-OBS/camera action was executed.
 
 ## Tests
 

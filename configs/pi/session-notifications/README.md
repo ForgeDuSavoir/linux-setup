@@ -36,7 +36,7 @@ The targeted installer checks the installed Pi declarations support `agent_settl
 - `~/.local/bin/agora-notify` as the pinned/locked offline-built Rust ELF (Rust 1.96.1/cargo must already be available);
 - validated Rust `~/.local/bin/session-pi` **if already installed**, after the usual v3 compatibility guard. R5 uses the same pinned runtime builder; Python is never restored. A missing launcher is still left absent.
 
-R4 replaced the helper implementation only; the extension API/lifecycle and 2 s capture/3 s send budgets are unchanged. The same Rust helper is installed by `configure_session_manager.sh` through `runtime/install_notify.py`, so neither configuration route restores the old Python helper. See [R4 contracts/evidence](../../../runtime/R4-notify.md). [R5 routing and installer evidence](../../../runtime/R5-pi.md) documents the independently installed native launcher; SUPER+P, global entry and personal project overrides keep their command names.
+The [notification helper](../../../runtime/R4-notify.md) is shared with the session configuration installer. See the [Pi launcher guide](../../../runtime/R5-pi.md) for routing and launch context.
 
 The ordinary Pi package installer delegates to this targeted installer. It does not update Pi/npm automatically. Unsupported distributions/events fail clearly rather than falling back to an early `agent_end` alert.
 
@@ -44,12 +44,8 @@ Personal settings, keybindings, other extensions, credentials, MCP configuration
 
 **New Pi processes auto-load the extension. Existing idle Pi processes require an explicit `/reload`**, or reopening Pi; an active agent is never forcibly interrupted/reloaded. Quickshell does not need reloading, so its current RAM history is retained. `--no-extensions` / resource exclusions intentionally disable this feature. Independent Pi processes which load the extension each produce their own settled notification; nested model calls within a process do not each count as a separate task.
 
-## Evidence
+## Tests
 
-- Read the installed Pi extension/configuration/settings/package/CLI documentation and event declarations; follow the official `examples/extensions/notify.ts` settlement hook, replacing terminal notifications with the session-aware helper.
 - `node --experimental-strip-types --test configs/pi/session-notifications/test.mjs`: **11 tests** for no factory/startup side effects, capture-once/retries/queue settlement, duplicate suppression, independent activities, abort/shutdown/reload, error labeling/privacy, invalid/failed capture, send failure and late captures. Uses the real helper with a fake sender/status A→B; checks the transmitted context hint and inherited origin; loads the extension through Pi's installed loader without starting a model or reading credentials.
 - `python3 configs/pi/session-notifications/test-install.py`: real targeted installer in temporary HOME with fake Pi/core tools; capability gate, backups/copies, settings/other extension preservation and symlink refusal. No actual task or desktop notification.
 - `test-session-pi.py`: project/neutral routing plus expected UUID capture, literal terminal argv/environment, stale-parent removal and global failure fallback; no actual terminal launch.
-- Existing real-private-core and helper/OBS/pre-edit regressions pass. The unchanged notification policy/private bus tests remain the authority for rendering/attention, not this extension's event mocks.
-
-Actual popup/background-border acceptance remains manual after extension activation. Installation compares read-only core/native/shell snapshots and file bytes; personal messages/notifications and Pi transcripts are not inspected.

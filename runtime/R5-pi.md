@@ -1,10 +1,6 @@
-# R5 — Rust Pi launcher, installed independently
+# Session-aware Pi launcher
 
-Implemented, validated and installed on 2026-11-19. R1–R3 remain development-only;
-R4 remains installed. R5 changes only the Pi launcher, not Pi itself, its settings,
-models, global extension, desktop/session state or graphical hooks.
-
-## Automatic continuation — installed 2026-11-20
+## Conversation selection
 
 Session-aware launches now append the native Pi `--continue` option. Pi selects
 its most recent saved conversation for the routed working directory, or starts
@@ -17,21 +13,6 @@ a new project registry or a parser of personal transcripts. Grouping is by proje
 path, not logical session UUID; Neutral and no-session launches share Agora's
 conversation group. Renamed paths and simultaneous opens of the same conversation
 are not solved here; no automatic focus, instance lock or transcript migration.
-
-The R0 Python oracle remains frozen. Differential tests compare its original
-calls with exactly one intentional added argv token, `--continue`; all routing,
-origin, failure and literal-argument behavior remains checked. The private real
-core/terminal test confirms the stub Pi actually receives `['--continue']` in
-the chosen directory even with a stale terminal-server environment. 73 desktop
-Rust unit tests, fmt/strict Clippy/offline release, 60 differential cases, private
-core and targeted installer tests pass; no real Pi/model/conversation was opened.
-
-Deployed only via `runtime/install_pi.py --apply`, backup
-`~/.local/state/linux-setup/session-pi-upgrades/20261120T151708-zker7ism`.
-Installed bytes equal the tested release; other helpers, metadata/marker,
-QML/keybinds, personal desktop overrides, index and shell/core PIDs were verified
-unchanged. No reload or personal conversation inspection. Normal user acceptance
-through SUPER+P or the Pi menu entry remains separate.
 
 ## Contract
 
@@ -82,16 +63,12 @@ be supplied; no passwd-database fallback. New read-only `--version` needs no HOM
 daemon or config. Invalid options still exit 1; diagnostics are useful but not
 byte-for-byte Python exception text.
 
-The executable does not implement routing by importing/delegating to Python.
-The existing public desktop companion used by R4 capture is still Python on the
-live machine until R8; this does not claim the entire process tree is migrated.
-No new daemon, registry, project identity, lock or protocol was added.
-
 ## Installation
 
 ```sh
 python3 runtime/install_pi.py          # no-effect plan
 python3 runtime/install_pi.py --apply  # launcher only, no model/terminal/reload
+python3 runtime/install_pi.py --restore /absolute/private/backup
 ```
 
 Pinned Rust 1.96.1, locked/offline build, ELF/version validation, private backup,
@@ -100,53 +77,8 @@ nonregular targets and unsafe backup ancestry. Uses the shared runtime builder
 in `install_notify.py`; that installer's standalone apply still changes only
 the notification helper. No toolchain installation or automatic rollback.
 
-Both `configure_session_manager.sh` and the targeted Pi notification installer
-now deploy validated Rust, never copy `session-pi.py`. The latter updates an
-existing launcher, still under its v3 gate, and leaves a missing launcher absent.
-Its existing extension/helper scope is otherwise unchanged. A normal setup can
-therefore not silently undo R5. Legacy Python remains only for historical tests
-and frozen R0 differential references; final cleanup belongs to R8.
+The session configuration installer uses the native launcher. The Pi notification installer can update an existing launcher and leaves a missing one absent. Restore rejects later foreign changes; older backups without a manifest require a reviewed `--expected-current-sha256`. New launches use the installed command; existing Pi instances are not restarted.
 
-Standalone installer applied live, **not** full configuration or the extension
-installer. Backup: `~/.local/state/linux-setup/session-pi-upgrades/20261119T182156-32w6xcwr`.
-Installed bytes equal the release and version is
-`session-pi 0.1.0 (Rust; captured launch origin)`.
-Before/after hashes/PIDs verify unchanged core/desktop/startup/notification/app
-helpers, logical/desktop state, QML, bindings, Pi extension/settings and personal
-project desktop overrides. SUPER+P still calls the same public command; global
-entry retains `Exec=session-pi --agora`; project overrides need no rewrite.
-No real launch/capture/send/session change/reload was used to test deployment.
+## Tests
 
-## Evidence
-
-`bash runtime/check.sh` includes R1–R4 and:
-
-- **57 Rust tests total**, including seven Pi origin/config/path invariants;
-  fmt, strict Clippy and offline locked release pass.
-- **60 differential CLI scenarios** against frozen R0 Python: routing/cwd/context,
-  explicit Agora, quoted/Unicode paths, invalid config/source/daemon/project,
-  capture error/timeout/invalid UTF-8, terminal failure and literal environment.
-  Three stricter v3 refusals, missing capture/terminal executables, no-HOME version,
-  SUPER+P and global-entry source contracts are checked separately.
-- Original import-based Pi tests also invoke the Rust black-box suite, rather than
-  testing only the old implementation. Workflow-config tests stay pure Python.
-- Actual installed v3 core in private HOME/socket, R4 Rust capture and R2 Rust
-  status with fake native tools (also checked with the still-installed Python
-  desktop ABI): project, Neutral UUID without project catalogue,
-  unowned, explicit Agora and spatial/logical mismatch. A stub terminal really
-  executes system `env` against a synthetic `pi` stub with a stale server
-  environment, proving argv overrides it. No real Pi/model or personal data.
-  Launcher calls preserve core revision, metadata, windows and absence of stats.
-- Standalone/notification installers in private HOME: actual validated ELF,
-  plan, backup, atomic copy, idempotence, symlink/capability refusal and unchanged
-  personal settings/extensions/desktop entries. Normal full configuration tested
-  separately by `test-neutral-v3.py`, including installed Rust bytes and untouched
-  personal project override; it was not executed against the live desktop.
-- Existing 11 Pi extension cases, notification wrappers/policy and actual private
-  Quickshell/D-Bus history tests remain green.
-
-Visual acceptance through normal SUPER+P/global/project use is separate.
-Existing Pi instances are not restarted/reloaded; new invocations use the launcher
-immediately. R6/R7 were subsequently completed; [R8](R8-deployment.md) now supplies
-guarded installer `--restore` (legacy backups require an explicit reviewed current
-hash). Coordinated live desktop activation and user acceptance remain open.
+`bash runtime/check.sh` verifies routing, continuation, stale terminal environments, notification fallback and installer recovery using a private core, a stub Pi executable and synthetic paths. It does not open a real conversation.

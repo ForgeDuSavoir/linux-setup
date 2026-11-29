@@ -1,16 +1,13 @@
-# R7 — Native FilmCraft desktop-audio repair
+# FilmCraft desktop-audio repair
 
-Implemented, tested and independently installed on 2026-11-19.
-Separate `filmcraft-desktop-audio` Cargo member; installed public name remains
-`filmcraft-patch-desktop-audio RECORDING PROJECT`. No Python delegation, desktop
-policy, core dependency, GUI automation or render-completion notifications.
+The `filmcraft-patch-desktop-audio RECORDING PROJECT` command relinks the desktop-audio cuts in a pre-edit FilmCraft project. It uses headless tools and does not control the editor UI.
 
-## Preconditions and unchanged processing contract
+## Preconditions and processing
 
 **Caller must use a fresh project that is closed in FilmCraft.** This is a
 precondition, not a claim that the helper detects/locks an open GUI document.
 The advisory project-inode flock serializes cooperating repair helpers only.
-Never invoke it on the live project to test this migration.
+Do not use an open project as a test input.
 
 Resolve existing, distinct regular recording/project paths in the same directory.
 Relative paths and symlinks resolve as before; JSON paths must be valid UTF-8.
@@ -56,12 +53,9 @@ Require no missing media, relative WAV path and Audio 4 absent in raw JSON.
 These added explicit postconditions fail closed rather than accepting collateral
 changes that the old narrower check could miss.
 
-## Publication / recovery — explicit R7 safety changes
+## Publication and recovery
 
-This is **not an atomic transaction between project and WAV**. The old script's
-exists-check followed by replace could overwrite a late WAV, and its failure
-cleanup could unlink a concurrent public file. Those policies are deliberately
-hardened here, separately from timing/algorithm parity.
+Project and WAV publication are **not one atomic transaction**. Inspect both outputs and the retained original after an uncertain result.
 
 1. Read/hold the original project with no-follow, nonblocking regular-file checks,
    snapshot bytes/identity/timestamps and take nonblocking advisory flock.
@@ -105,9 +99,7 @@ holding old FDs can continue editing the retained inode; the closed-project
 precondition remains essential. Abrupt termination/unconfirmed CLI replacements
 may retain temporaries rather than risk deleting someone else's data.
 
-The pre-edit consumer's old “project not patched” error is now an honest
-“failed or uncertain publication; inspect project/WAV/backup” message. Its execution,
-notification capture and editor-opening policy otherwise stay unchanged.
+`pre-edit` reports failed or uncertain publication and tells the caller to inspect the project, WAV and retained original.
 
 ## Build, targeted deployment and installer rollback
 
@@ -124,57 +116,8 @@ ELF/version validation, private backup, atomic helper replacement/fsync, idempot
 and symlink/nonregular-target refusal. Restore is explicit, validates backup
 ownership/privacy/hashes and refuses foreign later edits. No toolchain/package
 installation, project/media/GUI action or service reload during install.
-Legacy Python/R0 oracle remains historical only until R8 cleanup.
+Restore helper binaries separately from any project or WAV recovery. Do not bypass changed-target guards.
 
-Live targeted helper backup:
-`~/.local/state/linux-setup/filmcraft-audio-upgrades/20261119T192535-v3ii4wns`.
-Version: `filmcraft-patch-desktop-audio 0.1.0 (Rust; exact stereo stream)`;
-installed bytes equal release. A final validated ELF refresh (UTF-8/diagnostic
-checks) has its own backup at
-`~/.local/state/linux-setup/filmcraft-audio-upgrades/20261119T193058-kvpcc4px`.
-The first backup contains Python, the latter the preceding Rust build. Restores
-are guarded and one step at a time: to reach that original Python installation,
-explicitly restore the latter backup then the first; never bypass the changed-target
-check or perform that rollback automatically.
+## Tests
 
-The sole pre-edit runtime change is the uncertainty diagnostic. Its targeted
-installer now privately backs up and atomically replaces rather than truncate a
-possibly running script descriptor. Applied separately, backup:
-`~/.local/state/linux-setup/pre-edit-upgrades/r804STfD`.
-No pre-edit job was run against real media. Before/after hashes/PIDs verify all
-other helpers, core/desktop state, QML, Thunar/Pi settings, personal desktop entries
-and core/Quickshell/FilmCraft/PhotoCraft processes unchanged. No notification,
-session/window mutation, model/terminal/GUI launch or reload was used to deploy.
-
-## Evidence
-
-`bash runtime/check.sh` includes R1–R6 and:
-
-- **87 Rust tests total** (57 desktop +14 thumbnail +16 audio): rational/time
-  validation, exact rounding including >f64 precision, real flock, temporary
-  identity, no-clobber WAV and retained-original exchange. fmt, strict Clippy,
-  offline locked release pass.
-- **57 full CLI differential scenarios** vs frozen R0 Python: normalized argv/
-  JSONL, exact exit codes, timeline semantics and successful WAV samples match.
-  Failure cleanup intentionally differs after WAV publication. Five stricter
-  refusals and four concurrent WAV/project cases are checked separately.
-- Test-only C interposition exercises actual private syscalls: failure before
-  exchange, post-exchange fsync failure, lost success reply and edit in the last
-  check/swap window. Original/concurrent bytes remain recoverable; no replay.
-  Two harness timeouts terminate only their isolated fake-process group, proving
-  no project publication before exchange. They add no production CLI deadline.
-- **Actual FFmpeg + auto-editor XML + headless FilmCraft**, private HOME/XDG and
-  generated two-second media: 30000/1001 FPS, two retained cuts, distinguishable
-  stereo streams, desktop +100 ms PTS, padding, relative WAV and preserved original.
-  Python/Rust produce exactly the same WAV and inspected timeline; leading silence
-  and subsequent nonzero desktop samples are checked. No live GUI/recording.
-  Auto-editor is a fixture-generation test dependency only, not an R7 runtime one.
-- Syntax/path guards, cross-process advisory lock and unchanged literal pre-edit
-  entry; standalone/normal helper installer, explicit restore (previous/absent),
-  foreign edit/symlink refusal; pre-edit backup/idempotence and running old FD
-  preservation in private HOME.
-- Existing R1–R6, notification wrappers, 11 Pi extension tests and actual private
-  D-Bus lifecycle remain green. No claim of FFmpeg speedup is made.
-
-Normal-flow functional/aural acceptance remains separate. R1–R3 activation and
-R8 coordinated cleanup/deployment/acceptance are not completed by this lot.
+`bash runtime/check.sh` covers exact timing, no-clobber publication, advisory locks, retained-original exchange and injected publication failures. Media tests use generated recordings with FFmpeg and headless FilmCraft; auto-editor is used only to generate test fixtures. No live project is used.

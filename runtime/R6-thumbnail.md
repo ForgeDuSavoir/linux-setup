@@ -1,9 +1,6 @@
-# R6 — Native PhotoCraft thumbnail utility
+# PhotoCraft thumbnail utility
 
-Implemented, validated and installed independently on 2026-11-19.
-Workspace member `photocraft-thumbnail` is separate from desktop tools and core.
-The runtime is Rust, not a wrapper around the former Python implementation.
-FFmpeg/ffprobe and the existing headless PhotoCraft CLI still do image processing.
+The `photocraft-thumbnail` Rust crate uses FFmpeg/ffprobe and headless PhotoCraft to build an editable two-image thumbnail.
 
 ## CLI and filesystem contract
 
@@ -90,8 +87,7 @@ before the manifest succeeds. This is reproduced separately, not counted as a
 parity pass. Rust's independent source reads preserve the intended identical-data
 acceptance for either order. This serialization/API difference is explicit; no
 Python/oracle fix or wider algorithm change is bundled. Normal prepared RGBA
-projects do not deliberately preload mask tiles. The unrelated desktop
-CLOSE-WAIT-001 remains untouched.
+projects do not deliberately preload mask tiles.
 
 Other malformed JSON integer/boolean/coercion accidents fail closed, including
 non-v1 matching future schemas. Existing valid v1 documents are unchanged.
@@ -115,43 +111,6 @@ later target edits; no automatic rollback or replay. Normal `install_scripts.sh`
 still delegates to this entry and cannot restore Python. Thunar's public command
 and existing custom actions are unchanged; no Thunar configuration reload needed.
 
-Applied using only that installer. Private backup:
-`~/.local/state/linux-setup/thumbnail-upgrades/20261119T185326-lc63001a`.
-Installed version: `photocraft-thumbnail 0.1.0 (Rust; reference mask)`.
-ELF equals release; adjacent asset equals the frozen reviewed asset. Before/after
-hashes verify unchanged mask, Thunar actions, core/desktop state/helpers, Pi/QML
-and core/Quickshell/PhotoCraft PIDs. No real user media, active document, window,
-terminal, model, session, notification, restart or reload was used to deploy/test.
-Legacy Python remains a historical reference only; final cleanup belongs to R8.
+## Tests and measurements
 
-## Evidence and measurements
-
-`bash runtime/check.sh` now includes:
-
-- **71 Rust tests total** (57 desktop +14 thumbnail), fmt, strict Clippy and offline
-  locked release binaries/examples.
-- **73 differential CLI fixtures**, exact exit codes and normalized external argv,
-  semantic ZIP/JSON/tile equality; five codecs; corrupt archives/CRC/JSON/mask,
-  layer mismatch, input/output symlinks, bounds, ambiguity, tool errors and late
-  publication races. Two duplicate-name refusals plus R6-ZIP-001 checked separately.
-- Updated `test_photocraft-thumbnail.sh` actually exercises the Rust binary with
-  real ffprobe/FFmpeg/headless PhotoCraft on generated PNGs: exact tile bytes,
-  layer names/bounds/mask, dark-image ordering independent of alphabet, explicit
-  ambiguity override, unchanged inputs and no overwrite.
-- Standalone/normal installers and explicit restore in private HOME: plan,
-  verified bytes/modes, private backup, idempotence, foreign edit/symlink refusal.
-- R1–R5, Pi extension (11 cases), wrappers and actual private D-Bus regressions
-  retained. No personal GUI/document is part of these suites.
-
-`python3 runtime/tests/benchmark_thumbnail.py` writes
-[synthetic results](tests/thumbnail-benchmark-results.json): 31 warm help-startup
-samples Python **48.176 ms** / Rust **0.441 ms** median; 31 in-process mask ZIP
-assemblies with private I/O **0.841 / 0.243 ms**. Real instrumented 3-sample pipeline
-medians **593.735 / 636.657 ms**; native costs were measured separately per tool,
-and generated document semantics matched across Python/Rust. These illustrative
-pipeline samples **do not demonstrate an end-to-end speedup**. Timing wrappers add
-Python startup overhead and external scheduling varies; no FFmpeg acceleration
-or live latency promise, no subtraction of unrelated medians.
-
-Normal-flow visual acceptance through Thunar/user media remains separate.
-R1–R3 activation and R7–R8 remain open.
+`bash runtime/check.sh` covers semantic ZIP/JSON parity, input and output refusals, archive codecs, and publication races. The media checks use generated images with real FFmpeg and headless PhotoCraft; installer tests use private paths. [Synthetic benchmark data](tests/thumbnail-benchmark-results.json) does not establish an end-to-end speedup.

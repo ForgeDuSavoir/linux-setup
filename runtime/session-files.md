@@ -39,9 +39,7 @@ window focus/move/close or ownership transfer is implemented.
 
 ## Scope and installation
 
-Only SUPER+E calls this command. Application-menu entries and existing Thunar
-.desktop/MIME associations remain unchanged. Explicit folder requests from other
-applications continue opening their requested folders normally.
+SUPER+E uses this helper directly. SUPER+Shift+E shares its routing in the [new-workspace launch](new-workspace-launch.md). Application-menu entries, explicit folder requests and MIME associations are unchanged.
 
 The native coordinator stages `session-files` alongside the four original desktop
 commands and the matching binding, then applies with:
@@ -56,25 +54,6 @@ Generation-derived target plans permit explicit expansion rollback (remove new
 link, restore prior binding/pointer), including restore of older four-command
 manifests. No QML write/reload is required; Quickshell/history stay intact.
 
-Deployed on 2026-11-20, generation
-`~/.local/libexec/agora-desktop/generations/ef6cb4adb44e3ef98a29d5be`,
-private backup
-`~/.local/state/linux-setup/desktop-cohort/20261120T123323-tcs2tkci`.
-Five native links verified; exact core/desktop/state/marker and shell/core PIDs
-unchanged. Menu entries, personal desktop overrides, MIME associations and usage
-files unchanged. No real file manager launched as a test.
+## Tests
 
-## Validation
-
-- Eight Rust routing/catalogue invariants; **95 Rust tests total**, fmt/Clippy strict
-  and pinned locked/offline release plus the complete existing runtime suites pass.
-- `tests/test_session_files.py`: **28 actual CLI cases**, help/version/syntax,
-  project/HOME, unavailable/incoherent/changing context, malformed data, access,
-  missing helper, timeouts, literal names and alternate default. Exactly one opener.
-- `tests/test_session_files_private_core.py`: genuine private v3 core and Rust
-  desktop status, synthetic native backend and fake opener. Project, unavailable
-  catalogue, Neutral, no session and spatial mismatch; metadata/core unchanged.
-- `tests/test_cohort_files_expansion.py`: old-four→five, personal-command refusal,
-  no QML/PID/state change, explicit expansion rollback and older manifest return.
-- Updated default-application test checks the actual Lua binding without executing
-  a graphical action. Pi routing regressions remain green after shared lookup reuse.
+`bash runtime/check.sh` covers routing and literal arguments with fake openers and compositor tools, a private core, and managed-command expansion and restore. It does not open a live file manager.

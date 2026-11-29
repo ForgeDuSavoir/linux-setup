@@ -1,9 +1,6 @@
-# Runtime migration — R0 contracts and reference baseline
+# Frozen runtime compatibility baseline
 
-Status: R0 preparation completed on 2026-11-19. **No production Rust command,
-installer or installed runtime has been replaced.** R1–R8 remain implementation
-and deployment work. This directory contains development-only evidence, not a
-second production runtime. Python is still the installed implementation.
+This directory contains the Python reference fixtures and measurement tools for compatibility tests. It is not a production runtime. See the [native runtime guide](../../runtime/README.md) for current components and installation.
 
 ## 1. Scope and reproducible identity
 
@@ -20,8 +17,7 @@ startup marker and clip metadata. `test_baseline.py` verifies eight smoke
 contracts, including source hashes, read-only snapshot/status, startup marker,
 notification literal arguments, Pi routing/tagging, raster-mask metadata and
 FilmCraft early validation/signature. These are seeds for parity tests, **not a
-claim of full media-pipeline or Rust parity**. R6/R7 must add complete failure and
-end-to-end synthetic scenarios.
+claim of full media-pipeline or Rust parity**. Current runtime tests cover the broader contracts.
 
 ## 2. CLI / observable contract inventory
 
@@ -325,15 +321,13 @@ A remaining fake window in the just-closed workspace causes 40 polls and exactly
 2000 ms requested sleep; one real-sleep fixture measured **2007.167 ms**. A
 separate private 75 ms lock holder delayed acquisition 75.463 ms (one sample,
 not a distribution). `closed()` runs inside the shared lock, so unrelated queued
-navigation/status/close work can inherit the wait. Rust won't remove that loop.
+navigation/status/close work can inherit the wait in the frozen reference.
 
-Track [CLOSE-WAIT-001](closed-wait.md) separately. Functional reference is the
-frozen 2026-11-19 source, including the defect; the 2 s delay is **not** an
-acceptance invariant to preserve permanently. Correct before R1 only as a
-separate reviewed change with updated reference, or after parity in a separate
-fix. R0 reproduces/documents it and does not silently implement the fix.
+The [close-wait fixture](closed-wait.md) preserves the reproduction, not the defect
+as a current requirement. The production [close handler](../../runtime/close-events.md)
+waits outside the lock for the captured address, not for an entire workspace.
 
-## 7. Commands / evidence and next gates
+## 7. Run the reference tools
 
 From repository root:
 
@@ -350,27 +344,4 @@ cargo +1.96.1 clippy --offline --locked --all-targets -- -D warnings
 cargo +1.96.1 build --offline --locked --release
 ```
 
-Per-lot executable parity suites (Python harnesses remain valid tooling):
-
-| Lot | Commands from repository root |
-| --- | --- |
-| R1 | `python3 configs/hypr/tests/workspace_columns_test.py`; `navigation_scratchpad_test.py` and `scratchpad_session_test.py` in that directory |
-| R2 | `python3 configs/session-manager/test-session-{desktop,status,stop,close}.py` (run each file, not literal braces in Python) |
-| R3 | `python3 configs/session-manager/test-session-startup.py`; `test-startup-install.py`; `test-neutral-v3.py` |
-| R4 | `python3 configs/session-manager/test-agora-notify.py`; `node configs/session-manager/test-notification-policy.js`; `python3 configs/session-manager/test-notification-store.py`; Pi extension `test.mjs` |
-| R5 | `python3 configs/session-manager/test-session-pi.py`; `test-agora-workflow-config.py`; `test-neutral-v3.py` |
-| R6 | `bash scripts/photocraft-thumbnail/test_photocraft-thumbnail.sh` (synthetic images, real headless CLI, no GUI); add failure fixtures |
-| R7 | no dedicated existing full suite found; R0 signature/early-validation seeds only; build new fake-CLI and synthetic-audio acceptance suite |
-| R8 | navigation/startup/Pi notification/media installer tests in private HOME, plus source-versus-installed verification without executing real actions |
-
-R0 reran controller **36**, stop **18**, close **15**, startup **22**, status/Pi/
-notification wrapper regressions and actual private-core integration; all pass.
-These existing tests still target Python: **not Rust parity evidence**. The new
-eight frozen smoke tests and four dependency tests pass as well. No real media
-pipeline/GUI, terminal, model, session mutation, window operation, real
-notification, config reload or shell restart was executed for R0.
-
-R0 accepts the architecture as an implementation design with dependency/API
-feasibility demonstrated, not user approval for later QML reload or a claim that
-R1–R8 are complete. No live installation script is appropriate for development
-fixtures/documentation; runtime deployment is explicitly deferred to R8.
+For current runtime and differential suites, run `bash runtime/check.sh` from the repository root. The reference tools above do not install or activate any component.

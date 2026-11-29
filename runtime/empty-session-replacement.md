@@ -1,6 +1,6 @@
 # Replace the empty current session when starting another
 
-Installed desktop policy, 2026-11-24. Applies to `session-desktop start --neutral`
+Applies to `session-desktop start --neutral`
 and `start --project NAME` (the menu's existing start path), not direct core API,
 Switch, explicit Deactivate, arbitrary inactive sessions or new-workspace shortcuts.
 The core remains independent and unchanged. No QML change/reload is required.
@@ -31,20 +31,6 @@ provide a transaction locking window arrival together with logical stop: a later
 arrival after the final emptiness sample remains a concurrency limitation.
 Normal manual stop retains its existing survivor/last-session policy.
 
-## Validation and installation
+## Installation and tests
 
-- Full runtime suite/strict Clippy/fmt/offline release: 113 Rust tests and existing
-  CLI/core/cohort/navigation/notifications pass.
-- 16 dedicated real-desktop-CLI cases, fake native/core in private HOME/XDG only:
-  Neutral/project replacement; ordinary/other-workspace/hidden scoped/late windows
-  (also late in another cleaned empty workspace); unowned/mismatched display,
-  Switch, failed/silent focus, changed selection, rejected/uncertain stop and
-  post-stop race. Only original UUID stop, after focus, no mutation replay.
-- Real private v3 daemon verifies replacement removes an empty UUID, but a window
-  keeps the prior session; existing fallback/last-session/close guards still pass.
-- Frozen oracle unchanged: 50 unchanged cases compared; two start cases explicitly
-  check the new empty-replacement outcome instead of pretending old parity.
-- Generation `297e10c961c723147660d3b1`; complete movement-only backup
-  `desktop-cohort/20261124T185405-mu4ahg_b`. Exact live core/desktop/ownership/marker,
-  core/shell PIDs, index/keybinds/QML and ordinary helpers preserved. No real session
-  start/stop/switch or initializer used to validate. User GUI acceptance remains open.
+Use `python3 runtime/install_desktop.py --apply --movement-only` to update the native helper without reloading Quickshell. `bash runtime/check.sh` covers empty and occupied sessions, hidden scratchpads, late windows, failed focus and uncertain stop using private state, fake native tools and a private core.

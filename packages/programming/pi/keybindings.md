@@ -18,9 +18,8 @@ with existing personal aliases. It does not overwrite the full config as the old
 normal installer did. Invalid JSON/types/redirected targets are refused. The old
 file is privately backed up, rechecked before atomic publication; no auto rollback.
 
-Installed 2026-11-24, backup
-`~/.local/state/linux-setup/pi-keybinding-upgrades/20261124T232639-d1coon9z`.
-Tests:
+## Tests
+
 - `test_keybinding_install.py`: private HOME/all XDG roots, personal bindings/aliases,
   backup, repeat setup and symlink refusal.
 - `test_word_keybindings.mjs`: actual installed Pi TUI keybinding manager and Editor,

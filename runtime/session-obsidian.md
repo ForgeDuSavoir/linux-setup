@@ -1,4 +1,4 @@
-# Session-aware Obsidian — installed menu integration
+# Session-aware Obsidian
 
 Native `session-obsidian` in `desktop-tools` changes only a no-argument launch
 from the existing `obsidian.desktop` menu identity. No new menu entry, core API,
@@ -76,44 +76,14 @@ rejects foreign edits/corrupt payloads; restore desktop before helper.
 Existing local metadata and permissions are backed up/restored. Reinstallation
 is idempotent. Symlinked/foreign-owned/hardlinked targets are refused.
 
-Live deployment 2026-11-20:
-`~/.local/state/linux-setup/obsidian-upgrades/20261120T131634-931sutda`.
-Agora registration and installed readonly URI resolution verified without
-printing IDs or launching the GUI. Registry/workflow config, previous desktop
-entries/project overrides, MIME/usage files and Git index unchanged; workspace
-metadata/marker/desktop generation and shell/core PIDs unchanged.
+## Tests and limitations
 
-**Observation, not attributed to installation:** between the private baseline and
-post-check, active session changed, core revision +1 (same two sessions, only
-their active flags changed), and monitor context changed. Other desktop fields
-and workspace metadata were unchanged. No switch/move/repair/rollback was issued.
-Do not describe the entire live snapshot as identical.
+`bash runtime/check.sh` covers registry resolution, guarded invocation and installation/restore with synthetic vaults, fake executables, private core state and isolated GIO dispatch.
 
-## Validation and remaining user acceptance
-
-Complete `bash runtime/check.sh` passes: **103 Rust tests** (eight new Obsidian
-invariants), fmt/strict Clippy/offline release and all existing runtime suites.
-- `tests/test_obsidian.py`: 25 real ELF resolution cases on synthetic projects/
-  registry, project/Agora/error paths, timeout, malformed/oversized/symlink
-  registry, marker/registration absence, explicit bypass and literal backend
-  launch/failure with a fake executable. Registry unchanged, no GUI.
-- `tests/test_obsidian_private_core.py`: real private v3 daemon and Rust desktop
-  status, synthetic native tools, exact project, marker/registration absence,
-  Neutral/no session and spatial mismatch; core/metadata/registry unchanged.
-- `tests/test_obsidian_install.py`: fake ELF and genuine Gio desktop dispatch
-  with complex HOME names and %U arguments; idempotence, identity/metadata/MIME,
-  personal edits/Exec refusal, partial publication and guarded return.
-
-The actual graphical Obsidian behavior remains user normal-flow acceptance:
-cold start, app already running, same vault already open, and nested project
-vaults. URI requests can focus/reuse an existing window in another logical session;
+URI requests can focus or reuse an existing window in another logical session;
 there is no per-session Obsidian window isolation. Cold-start restoration of
 other vault windows is controlled by Obsidian, not this helper. A new vault must
 first be registered through Obsidian's own “Open folder as vault” UI; merely
 adding a .obsidian directory does not register it.
 
-Official sources: [URI](https://help.obsidian.md/uri),
-[CLI](https://help.obsidian.md/cli). Installed Arch package inspected during
-analysis: `obsidian 1.13.7-2`; URI dispatch accepts known IDs/names and chooses a
-known containing vault for path-based requests. This implementation intentionally
-avoids ancestor matching and does not edit the private registry format.
+See Obsidian’s documentation for its [URI scheme](https://help.obsidian.md/uri) and [CLI](https://help.obsidian.md/cli).

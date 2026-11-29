@@ -21,12 +21,7 @@ installers call this same policy, so installing assistance does not steal defaul
 Optional missing apps are skipped by the all-app route; explicit --app requires
 that native entry to exist. Existing FilmCraft MIME recognition remains installed.
 
-Tests use real XDG/GIO with private HOME/all XDG and fake desktop entries; no editor,
-model, terminal, bridge or project opens. Backup/idempotence/symlink and unrelated
-associations tested. Applied 2026-11-29, private backup
-`project-editor-upgrades/20261129T103627-mnzh9sha` under state/linux-setup. Live
-XDG/GIO confirm native defaults and both assistant entries recommended/registered;
-unrelated MIME preferences, desktop/helper bytes and Git index unchanged.
+Run `python3 configs/default_applications/test_project_editors.py` to check XDG/GIO associations, backups and unrelated defaults using private paths and fake desktop entries.
 
 ## Text editor — Mousepad
 
@@ -47,8 +42,7 @@ This avoids relying on inherited EDITOR/VISUAL in desktop-launched Pi, or restor
 Neovim through an old hardcoded bridge. Existing project settings are not rewritten.
 
 Private prior MIME/snippet backups live under
-`$XDG_STATE_HOME/linux-setup/default-editor-upgrades`; live deployment
-`20261124T193426-7p07vCe8`. Targeted and normal routes use the same function.
+`${XDG_STATE_HOME:-$HOME/.local/state}/linux-setup/default-editor-upgrades`.
 `test_text_editor.py` uses real XDG/Fish in temporary explicit HOME/XDG roots,
 checks MIME/environment/repeat setup/backups/unrelated defaults/symlink refusal,
 with a fake editor that must never execute. No GUI is launched.

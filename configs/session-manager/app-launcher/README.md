@@ -80,11 +80,11 @@ bash configs/session-manager/install_app_launcher.sh --apply
 bash configs/session-manager/install_app_launcher.sh --restore /absolute/private/backup/session-app-launcher
 ```
 
-Same installed command `~/.local/bin/session-app-launcher`, no args / `--browser` / `--expected-workspace ID OWNER` / `--browser --expected-workspace ID OWNER`; `--version` is a read-only health command and does not initialize statistics. Core queries have a 35-second deadline, native queries five seconds, launch helpers 30 seconds, capture bounded to four MiB per stream. Literal GTK/Gio argument vectors only; never shell-evaluate `Exec`. Rofi cancellation/nonzero retains the previous exit-0/no-launch behavior.
+`~/.local/bin/session-app-launcher` opens the contextual application menu by default. Use `--browser` for Firefox or `--youtube` for [contextual YouTube](../../../runtime/context-shortcuts.md). All three routes accept `--expected-workspace ID OWNER` for guarded launches. `--version` reports available capabilities without initializing statistics. Core queries have a 35-second deadline, native queries five seconds, launch helpers 30 seconds, capture bounded to four MiB per stream. Literal GTK/Gio argument vectors only; never shell-evaluate `Exec`. Rofi cancellation/nonzero retains the previous exit-0/no-launch behavior.
 
 The installer verifies the known protocol-3 stack, builds the locked pinned release, saves a private backup under `${XDG_STATE_HOME:-$HOME/.local/state}/linux-setup/app-launcher-upgrades/`, and atomically replaces only the executable. Explicit restore saves the version being replaced. No app/menu launch, core/shell restart, session/workspace change, history initialization or real Git exclusion edit is an installation check.
 
-## Validation evidence
+## Tests
 
 - **30 Cargo tests**: schema/duplicates/ranges, score/clock/ties/retention/eviction, pure reads, concurrent increments, final-context rejection, directory identity, fd-safe storage, permissions/symlink/hardlink/FIFO, atomic publication/noreplace, lock/output/time bounds. Format, strict Clippy and locked offline release build pass under 1.96.1.
 - `../test-app-usage.py`: **33 executable cases** in owned HOME, covering project/shared/global persistence and move/reopen, ranking/selection, menu-only counting and browser non-mutation in all scopes, cancel/fail, UUID/entry/context/directory changes, post-acceptance failures, unsafe/corrupt/read-only state, symlinks/lock contention, exact Git rules/parent/worktree/special paths, tracked-data/index preservation, concurrent clients and compatibility with the existing legacy-status helper.
@@ -92,4 +92,4 @@ The installer verifies the known protocol-3 stack, builds the locked pinned rele
 - `../test-neutral-v3.py`: actual private v3 daemon, fake GTK/native tools, neutral browser with an unavailable project source; full configuration installs the Rust binary in a temporary HOME.
 - `../test-app-launcher-install.py`: actual offline install/restore in temporary HOME, ELF/private-backup checks and symlink refusal, no real desktop invocation.
 
-`tests/fixtures/legacy-launcher.py` remains a frozen test oracle only. Actual user acceptance of ranking remains manual. Live installation compares read-only core/native/shell snapshots and executable version/bytes; it never seeds personal histories or launches real apps to test the feature.
+`tests/fixtures/legacy-launcher.py` is used only as a compatibility reference. The test suites use private state and do not launch real applications or write personal usage history.

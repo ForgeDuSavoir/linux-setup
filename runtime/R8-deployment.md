@@ -1,8 +1,4 @@
-# R8 — Cohort deployment and acceptance gates
-
-Prepared, privately validated and **activated on 2026-11-20 after separate explicit
-approval to reload Quickshell and lose its current RAM history**.
-R4–R7 are installed; no visual/aural user acceptance is inferred from tests.
+# Desktop deployment and recovery
 
 ## One desktop coordinator
 
@@ -14,7 +10,7 @@ infrastructure, never an implementation fallback inside these native commands.
   pure admin v1 capabilities/core3/state3/marker1 before publication.
 - Stage immutable-by-convention, hash-verified generations under
   `~/.local/libexec/agora-desktop/generations/<content-hash>/`, containing all four
-  binaries and matching config templates. Stage has no active pointer, runtime
+  core desktop binaries and matching config templates. Stage has no active pointer, runtime
   metadata, core/compositor call or watched QML write.
 - Public `~/.local/bin/{workspace-controller,session-desktop,session-startup,
   agora-desktop-admin}` become exact managed links through a single `current`
@@ -53,9 +49,7 @@ python3 runtime/install_desktop.py --apply --movement-only
 python3 runtime/install_desktop.py --apply --startup-only
 ```
 
-No approval is inferred from implementing R1–R3, staging, or requesting a generic
-movement/startup-only update. Reduced modes require already-native public entry
-points and native QML, and update the four ELF cohort together. Full no-op repeats
+Staging or requesting a reduced update does not authorize Quickshell restart. Reduced modes require an existing compatible native deployment. Movement and startup modes can update the native cohort without changing QML; `--visuals-only` and `--inputs-only` target Hyprland configuration. Full no-op repeats
 do not stop a shell or rewrite markers. Known shell matching uses `list --all`,
 exact config path, UID and /proc executable identity; no broad process kill.
 
@@ -121,37 +115,6 @@ refuse. No legacy hash is guessed or backup history rewritten. R6/R7 already hav
 guarded single-lot restore; R7 runtime project/WAV recovery is separate from
 helper-installer rollback and is never automated.
 
-## Current real-machine state — activated with explicit consent
-
-Activated using `install_desktop.py --apply --allow-notification-history-reset` after
-the user's explicit approval, not inferred from the generic R8 request:
-`~/.local/libexec/agora-desktop/generations/c3310e56b370115f1acdec6f`.
-The active current pointer, four managed native entry points and matching Lua/QML
-are installed. Private backup/journal (`complete`):
-`~/.local/state/linux-setup/desktop-cohort/20261120T011200-cftwgyw_`.
-Known Quickshell restarted and RAM history reset as authorized. No startup initializer
-or logical/native graphical mutation was invoked as a deployment test.
-
-The updated R4/R5 installers were applied separately. They produced validated ELF
-refreshes (not no-ops), matching the current release ABI, with manifest backups:
-
-- `~/.local/state/linux-setup/notify-upgrades/20261120T004725-ob604d62`
-- `~/.local/state/linux-setup/session-pi-upgrades/20261120T004725-lwfkrmq_`
-
-Those R4/R5 preparation refreshes left other live files/PIDs unchanged. During
-approved activation the cohort files and Quickshell PID changed. The coordinator's
-immediate private before/after snapshots are identical. Later checks confirm four
-native links, confirmed current context, unchanged marker, no Hyprland config errors,
-and preserved other helpers/personal settings/entries and core/media application PIDs.
-No real capture/send, media operation, model/terminal launch or startup reset was tested.
-
-A **later** comparison observed one fewer window and session, core revision +4 and
-a different active context; common windows retained their workspace assignments.
-Origin was not established. Do not attribute this automatically to user activity or
-migration; no repair, replay or rollback was attempted. Immediate coordinator
-snapshots cover only their controlled interval. User clarification/normal-flow
-acceptance remains separate.
-
 ## Compatible command expansion
 
 The later [session-files](session-files.md) feature adds a fifth managed command.
@@ -159,30 +122,7 @@ The original four remain the minimum generation ABI; target plans derive availab
 commands from each generation, so original manifests still restore correctly.
 Expansion adds only a missing new command, never replaces a personal command;
 rollback removes the added entry and restores the previous binding/generation.
-The historical four-command activation above remains the deployment record for R8.
 
-## Evidence and still-open acceptance
+## Test the coordinator
 
-`bash runtime/check.sh` retains **87 Rust tests**, strict fmt/Clippy/offline release,
-R1–R7 differential/real-private/native-media/notification suites, and adds:
-
-- First Python→native cohort handoff against a real private core and native fake
-  shell, approval refusal and stage-only proofs, active no-op, corruption/personal
-  edit refusal, partial failure and explicit coherent restore.
-- A poisoned historical controller proving public native commands do not execute
-  Python; same-login startup does not reset or launch a second bar.
-- Explicit offline provisioning, genuine new/same/next-login initialization through
-  installed native links on synthetic native tools/private core. UUIDs renew only
-  at new compositor login; legacy windows remain unowned, no apps restored.
-- Startup-only generation switch and restore without QML bytes/PID/history changes;
-  malformed marker/state, unmanaged public/config links fail closed.
-- R4/R5 original/absent/legacy pinned-hash restores, idempotence and later
-  foreign-edit/symlink refusal. R6/R7 restore tests remain retained.
-- Normal full configure in private HOME verifies native entries and untouched
-  personal project override; historical installer tests now invoke cohort
-  acceptance rather than verify a retired Python copy.
-
-**Completed**: consent and live desktop handoff. **Not completed**: user clarification
-of subsequent observed activity, normal-flow visual/aural acceptance for all lots,
-and any user-chosen next-login check. CLOSE-WAIT-001 remains deliberately unfixed. Benchmark results/limitations
-remain those recorded in R0/R1/R6; no new live latency or FFmpeg speed claim.
+`bash runtime/check.sh` covers stage-only and offline provisioning, consent refusal, first handoff, no-op apply, reduced updates, partial failures, and explicit restore. The tests use private HOME/XDG state, fake desktop tools, and a private core where needed. They do not reset a live login or restart the user's shell.

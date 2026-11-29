@@ -1,6 +1,6 @@
 # Empty session state and chooser at Hyprland login
 
-## Current policy — installed 2026-11-21
+## Login policy
 
 Each new compositor instance (boot or graphical logout/login) forgets the previous
 open logical sessions through the public core API, verifies zero sessions and no
@@ -70,33 +70,8 @@ history loss. Reduced/helper-only deployment does not activate the UI integratio
 The normal configuration route uses the same coordinator; do not manually copy
 QML or run the initializer to test this on current sessions.
 
-Activated with explicit approval, generation `999b39e6c553b811c08c6944`, backup
-`~/.local/state/linux-setup/desktop-cohort/20261121T104428-_1kqq1qj`, complete journal.
-The current login had an older **ready** marker with no menu request (the earlier
-readiness fix had succeeded). It was retained byte-for-byte. Exact current
-core/desktop/ownership snapshots, personal desktop entries/history, index and core
-PID were verified unchanged; only Quickshell PID changed as authorized. No live
-initializer, session switch or artificial menu request was used for verification.
-The changed startup policy takes effect at the next genuine graphical login.
+The startup policy takes effect at the next graphical login. Applying the configuration does not reset the current login.
 
-## Validation
+## Test without affecting a live login
 
-Complete runtime suite passes: **110 Rust tests** (80 desktop), strict fmt/Clippy/
-offline release, existing navigation/notification/installer regressions.
-- 12 unchanged refusal/deferred cases still match frozen R0; 11 current successful
-  empty-start/new-login/reentry scenarios check no implicit start/focus/default
-  workspace and one pending request. Historical Python/oracles remain unchanged.
-- 13 CLI/admin cases include two simultaneous real claims (one true), old/wrong/
-  failed/deferred/missing markers unchanged and no init/bar side effects.
-- Real private v3 daemon/new-login/cohort tests verify zero sessions, no active UUID,
-  unowned windows, same-login preservation and another empty state on new login.
-- Exact menu-method tests cover fresh status/search, close/no reopen, manual use,
-  user sessions and errors. Genuine QML menu/service plus the actual Rust claimant
-  run on private D-Bus and temporary HOME/XDG paths. Only the native PanelWindow
-  container is replaced by an offscreen Qt Window; real controls/Process/Connections/
-  IPC remain, proving initial chooser, explicit project selection, Escape/restart
-  and legacy-marker protection without using the live desktop.
-
-Actual cold-login visuals remain normal user acceptance. The original 2026-11-18
-Neutral-1 policy and original Python-only tests are historical, not the current
-production bootstrap target.
+Run `bash runtime/check.sh` from the repository root. It includes startup readiness, concurrent menu claims, and reentry tests with private state and a private core. The offscreen chooser test uses Quickshell and the real claimant on a private D-Bus. Use the fixtures, not the live `session-startup` initializer, to check a reset.
