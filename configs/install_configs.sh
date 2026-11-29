@@ -28,8 +28,8 @@ fi
 "$SCRIPT_DIR/thunar/configure_thunar.sh"
 "$SCRIPT_DIR/zerotier/configure_zerotier.sh"
 
-"$SCRIPT_DIR/snapper/configure_snapper.sh"
-"$SCRIPT_DIR/topgrade/configure_topgrade.sh"
+"$SCRIPT_DIR/snapper/install_snapper_config.sh"
+"$SCRIPT_DIR/topgrade/install_topgrade_config.sh"
 "$SCRIPT_DIR/pi/install_photocraft_mcp.sh"
 "$SCRIPT_DIR/pi/photocraft/install_photocraft_ai.sh"
 "$SCRIPT_DIR/pi/filmcraft/install_filmcraft_ai.sh"
