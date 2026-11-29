@@ -185,7 +185,7 @@ animations remain unchanged.
 ### Context-dependent workspace animations — applied
 
 Ordinary workspace transitions use **slidevert**, session transitions temporarily
-use **slidefade**, and scratchpads use **slidefadevert**, entering/retracting from
+use **fade** without movement, and scratchpads use **slidefadevert**, entering/retracting from
 the top in about 300 ms with a no-overshoot ease-out curve. Workspace/session
 durations/curves unchanged;
 session dispatch and exception-safe style restoration share one Lua evaluation,
@@ -626,11 +626,13 @@ The repository currently manages:
 * personal workflow tooling
 
 The [Hyprland config installer](configs/hypr/install_hyprland_config.sh) installs
-Fit Scroller v0.1.1 and enables SUPER+left-drag tile reordering in order mode.
+Fit Scroller v0.1.2 from a checksum-pinned release archive and enables
+SUPER+left-drag tile reordering in order mode. This release fixes keyboard
+reordering and unnecessary scrolling with forced dimensions in order mode.
 When replacing an older or untracked Fit Scroller installation, it saves the old
 layout under `~/.config/hypr/layouts/fit-scroller-backup.*/fit-scroller/`.
-Reapply any personal settings to the new `config.lua` rather than copying the
-v0.1.0 config file wholesale.
+Reapply any personal settings to the new `config.lua` rather than copying an
+older config file wholesale.
 
 It may later expand toward:
 

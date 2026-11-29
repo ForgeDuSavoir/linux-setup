@@ -98,7 +98,7 @@ pub fn session_focus(ws: i64, fresh: bool) -> String {
         format!("hl.dispatch({})", focus(ws, false))
     };
     format!(
-        "local base = _G.__workflow_workspace_animation or {{leaf=\"workspaces\",enabled=true,speed=5,bezier=\"wind\",style=\"slidevert\"}}; local ok, why = pcall(function() hl.animation({{leaf=base.leaf,enabled=base.enabled,speed=base.speed,bezier=base.bezier,style=\"slidefade\"}}); {body} end); hl.animation(base); if not ok then error(why) end"
+        "local base = _G.__workflow_workspace_animation or {{leaf=\"workspaces\",enabled=true,speed=5,bezier=\"wind\",style=\"slidevert\"}}; local ok, why = pcall(function() hl.animation({{leaf=base.leaf,enabled=base.enabled,speed=base.speed,bezier=base.bezier,style=\"fade\"}}); {body} end); hl.animation(base); if not ok then error(why) end"
     )
 }
 /// Read-only compositor acknowledgement, after focus and metadata finalization.

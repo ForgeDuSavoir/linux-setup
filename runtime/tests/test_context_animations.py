@@ -22,7 +22,7 @@ local ok=pcall(function()
 '''.replace('COLLISION','true' if collision else 'false').replace('FAIL','true' if fail else 'false')
    expected_ok=not fail and not (fresh and collision)
    suffix='\nend)\nassert(style=="slidevert" and n==2)\nassert(ok=='+str(expected_ok).lower()+')\n'
-   if not(fresh and collision):suffix+='assert(captured=="slidefade")\n'
+   if not(fresh and collision):suffix+='assert(captured=="fade")\n'
    r=subprocess.run(['lua','-'],input=setup+code+suffix,text=True,capture_output=True);assert r.returncode==0,(action,r.stderr)
 source=(m.ROOT.parent/'configs/hypr/files/visuals.lua').read_text()
 assert 'style = "slidevert"' in source and 'style = "slidefadevert"' in source

@@ -1,5 +1,9 @@
 # To do
 
+- [x] Pin Fit Scroller v0.1.2 and its verified upstream SHA-256. Installed with the targeted script; prior runtime files already matched the release byte-for-byte, so no reload. Syntax and idempotent reinstall verified.
+
+- [x] Use pure fade for session transitions; generated Lua tests passed and visuals-only deployment `52d4527b804c7120ea59afa6` preserved the ordinary/special animations and live state without restarting Quickshell.
+
 - [x] Activate [menu-only close-and-stop](runtime/menu-stop.md): conditional confirmation, exact window snapshot and normal close requests, unlocked bounded wait, protected final stop. Generation `5c8e8cad5cebf203fa494922` active after approved Quickshell restart; backup `desktop-cohort/20261129T105150-du8iurau`. Live sessions/windows/metadata/core PID/index preserved.
 
 - [x] Invert FilmCraft/PhotoCraft project associations: native app on double-click, existing + assistant desktop entry in Open With. Shared targeted --project-editors-only updater integrated into normal defaults and both assisted installers, preserving MIME recognition/skills/conversations/helpers and unrelated associations. Real private XDG/GIO/default-editor/file-manager regressions + shell syntax pass. Applied with backup `project-editor-upgrades/20261129T103627-mnzh9sha`; native defaults + assisted recommended entries verified, all desktop/helper/index bytes unchanged, no real project/Pi/bridge/editor launch.

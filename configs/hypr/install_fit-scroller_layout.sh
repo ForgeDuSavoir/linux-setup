@@ -3,10 +3,10 @@
 set -euo pipefail
 
 APP_NAME="Fit Scroller"
-VERSION="v0.1.1"
+VERSION="v0.1.2"
 ARCHIVE="fit-scroller-layout-${VERSION}.tar.gz"
 ARCHIVE_URL="https://github.com/ForgeDuSavoir/fit-scroller-layout/releases/download/${VERSION}/${ARCHIVE}"
-ARCHIVE_SHA256="834d5369b528ae831c101d14d5279c84a216411ca787b6048b3f99fd7d5d0d9a"
+ARCHIVE_SHA256="ba383ccbe350c2b8f1c6a5b21e78acc1e2f7c91d7625614da2a191da55c32ee0"
 TARGET_DIR="${HOME}/.config/hypr/layouts"
 INSTALL_DIR="${TARGET_DIR}/fit-scroller"
 
