@@ -16,7 +16,6 @@ fn run() -> Result<()> {
         );
         return Ok(());
     }
-    let action = Action::parse(&args)?;
     let home = PathBuf::from(std::env::var_os("HOME").ok_or("HOME is required")?);
     let binary = std::env::var_os("SESSION_MANAGER_BIN")
         .map(PathBuf::from)
@@ -24,6 +23,14 @@ fn run() -> Result<()> {
     let runtime =
         PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").unwrap_or_else(|| "/tmp".into()))
             .join("hyprland");
+    if args.first().is_some_and(|a| a == "menu-stop") {
+        println!(
+            "{}",
+            agora_desktop_tools::menu_stop::run(&runtime, &binary, &args[1..])?
+        );
+        return Ok(());
+    }
+    let action = Action::parse(&args)?;
     let store = LockedStore::open(&runtime)?;
     let mut desktop = Desktop {
         workspace: Controller {

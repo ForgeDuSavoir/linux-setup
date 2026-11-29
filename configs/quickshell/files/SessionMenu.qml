@@ -17,6 +17,9 @@ Scope {
     readonly property string activeName: sessionService.activeName
     property string status: ""
     property string pendingStop: ""
+    property string stopToken: ""
+    property string stopProbe: ""
+    onMenuVisibleChanged: if (!menuVisible) { pendingStop = ""; stopToken = ""; stopProbe = ""; }
     property string selectedSection: "projects"
     property int selectedProject: 0
     property int selectedSession: 0
@@ -159,10 +162,27 @@ Scope {
         return row.source.kind === "neutral" ? ["start", "--neutral"] : ["start", "--project", row.source.project_name];
     }
 
-    function act(argumentsList) {
+    function requestStop(id) {
         if (sessionService.busy)
             return;
-        status = "Working...";
+        if (pendingStop === id && stopToken) {
+            const token = stopToken;
+            pendingStop = "";
+            stopToken = "";
+            act(["menu-stop", id, token]);
+        } else {
+            act(["menu-stop", id]);
+        }
+    }
+
+    function act(argumentsList) {
+        pendingStop = "";
+        stopToken = "";
+        stopProbe = argumentsList[0] === "menu-stop" && argumentsList.length === 2 ? argumentsList[1] : "";
+        if (sessionService.busy)
+            return;
+        status = argumentsList[0] === "menu-stop" && argumentsList.length === 3
+            ? "Closing windows… Press Esc if you need to answer a save dialog." : "Working...";
         sessionService.act(argumentsList);
     }
 
@@ -177,7 +197,17 @@ Scope {
             }
             menu.normalizeSelection();
         }
+        function onStopConfirmation(sessionId, count, token) {
+            if (!menu.menuVisible || menu.stopProbe !== sessionId)
+                return;
+            menu.stopProbe = "";
+            menu.pendingStop = sessionId;
+            menu.stopToken = token;
+            menu.status = "Close this session and its " + count + (count === 1 ? " window?" : " windows?")
+                + " Applications may ask you to save your changes.";
+        }
         function onActionFinished(success, message) {
+            menu.stopProbe = "";
             menu.status = message;
             if (success) {
                 menu.pendingStop = "";
@@ -357,7 +387,7 @@ Scope {
                         }
                     }
                 }
-                Text { text: "Open sessions (Stop requires two clicks)"; color: "#aab3c4"; font.pixelSize: 13 }
+                Text { text: "Open sessions"; color: "#aab3c4"; font.pixelSize: 13 }
                 Flickable {
                     id: sessionList
                     width: parent.width
@@ -417,10 +447,7 @@ Scope {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         onClicked: {
-                                            if (menu.pendingStop === modelData.id)
-                                                menu.act(["stop", modelData.id]);
-                                            else
-                                                menu.pendingStop = modelData.id;
+                                            menu.requestStop(modelData.id);
                                         }
                                     }
                                 }

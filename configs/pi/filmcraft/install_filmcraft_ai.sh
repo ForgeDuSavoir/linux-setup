@@ -61,8 +61,7 @@ NODE
 install -m 0644 "$SCRIPT_DIR/filmcraft-mime.xml" "$MIME_DIR/packages/filmcraft-ai.xml"
 update-mime-database "$MIME_DIR"
 
-# This .desktop entry handles projects only; keep the native FilmCraft launcher
-# installed so Thunar's "Open With" can still open projects without assistance.
+# Keep assisted opening available in Open With; native FilmCraft is the default.
 node - "$SCRIPT_DIR/filmcraft-ai.desktop" "$DESKTOP_DIR/filmcraft-ai.desktop" "$BIN_DIR/filmcraft-ai" <<'NODE'
 const fs = require('node:fs');
 const [source, target, launcher] = process.argv.slice(2);
@@ -73,7 +72,7 @@ if command -v desktop-file-validate >/dev/null 2>&1; then
     desktop-file-validate "$DESKTOP_DIR/filmcraft-ai.desktop"
 fi
 update-desktop-database "$DESKTOP_DIR" >/dev/null 2>&1 || true
-xdg-mime default filmcraft-ai.desktop application/x-filmcraft
+python3 "$SCRIPT_DIR/../../default_applications/configure_project_editors.py" --apply --app filmcraft
 
-echo '✓ FilmCraft MCP, skill, launcher and .fcproj default installed.'
+echo '✓ FilmCraft MCP, skill, launcher installed; native FilmCraft is the .fcproj default.'
 echo "  Pi will ask you to trust $SESSION_DIR on first use; approve only after reviewing its .pi/mcp.json."

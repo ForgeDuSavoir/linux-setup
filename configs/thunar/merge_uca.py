@@ -9,9 +9,11 @@ import sys
 import tempfile
 from xml.etree import ElementTree as ET
 
-# These two workflow actions must follow the configured default terminal even
-# when older user configs hard-code Kitty or Alacritty. Other actions are left alone.
-SYNC_COMMAND_IDS = {"1779962885996697-1", "1793116800000000-1"}
+# These workflow actions must follow the configured default terminal even when
+# older user configs hard-code Kitty or Alacritty. The media action additionally
+# owns its applicability tags; a prior version incorrectly targeted directories.
+SYNC_COMMAND_IDS = {"1779962885996697-1", "1793116800000000-1", "1793628800000000-1"}
+SYNC_ACTION_IDS = {"1793628800000000-1"}
 
 
 def action_ids(xml):
@@ -41,6 +43,9 @@ def merge(source, target):
             raise ValueError("Could not read all installed actions")
         updated = original
         for uid, snippet in zip(installed_ids, installed_snippets):
+            if uid in SYNC_ACTION_IDS and uid in by_id:
+                updated = updated.replace(snippet, by_id[uid], 1)
+                continue
             if uid not in SYNC_COMMAND_IDS or uid not in by_id:
                 continue
             old_command = re.search(r"<command>[\s\S]*?</command>", snippet)

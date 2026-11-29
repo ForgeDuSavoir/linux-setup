@@ -78,11 +78,13 @@ configure_text_editor() {
 if [[ "$#" == 1 && "$1" == --file-manager-only ]]; then
     configure_file_manager
     exit 0
+elif [[ "$#" == 1 && "$1" == --project-editors-only ]]; then
+    exec python3 "${SCRIPT_DIR}/configure_project_editors.py" --apply
 elif [[ "$#" == 1 && "$1" == --editor-only ]]; then
     configure_text_editor
     exit 0
 elif [[ "$#" != 0 ]]; then
-    echo "Usage: $0 [--file-manager-only | --editor-only]" >&2
+    echo "Usage: $0 [--file-manager-only | --editor-only | --project-editors-only]" >&2
     exit 2
 fi
 TERMINAL_LAUNCHER_SOURCE="${SCRIPT_DIR}/launch_terminal_command.sh"
@@ -207,4 +209,5 @@ for mime in "${AUDIO_MIME_TYPES[@]}"; do
     xdg-mime default vlc.desktop "$mime"
 done
 
+python3 "${SCRIPT_DIR}/configure_project_editors.py" --apply
 echo "✓ Default applications configured successfully."

@@ -22,6 +22,7 @@ python3 tests/test_desktop_parity.py
 python3 tests/test_desktop_cli.py
 python3 tests/test_desktop_private_core.py
 python3 tests/test_empty_replacement.py
+python3 tests/test_menu_stop.py
 python3 tests/test_context_animations.py
 python3 tests/test_scratchpad_animation.py
 python3 tests/test_window_animation.py

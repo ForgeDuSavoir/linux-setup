@@ -6,6 +6,7 @@ pub mod desktop;
 pub mod files;
 #[cfg(test)]
 mod files_tests;
+pub mod menu_stop;
 pub mod native;
 pub mod new_workspace;
 pub mod notify;

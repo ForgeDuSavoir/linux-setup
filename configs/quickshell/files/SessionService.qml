@@ -29,6 +29,7 @@ Scope {
     readonly property string desktop: Quickshell.env("HOME") + "/.local/bin/session-desktop"
     signal updated()
     signal actionFinished(bool success, string message)
+    signal stopConfirmation(string sessionId, int count, string token)
 
     Component.onCompleted: refresh()
     Timer { interval: 2000; running: true; repeat: true; onTriggered: service.refresh() }
@@ -211,6 +212,22 @@ Scope {
         stdout: StdioCollector { id: actionOutput }
         stderr: StdioCollector { id: actionError }
         onExited: function(exitCode) {
+            if (exitCode === 0 && argumentsList[0] === "menu-stop" && argumentsList.length === 2) {
+                try {
+                    const reply = JSON.parse(actionOutput.text);
+                    if (reply.confirmation !== undefined) {
+                        if (reply.id !== argumentsList[1] || typeof reply.confirmation !== "string"
+                            || !Number.isInteger(reply.count) || reply.count < 1)
+                            throw new Error("Invalid stop confirmation");
+                        service.stopConfirmation(reply.id, reply.count, reply.confirmation);
+                        Qt.callLater(function() { service.refresh(); });
+                        return;
+                    }
+                } catch (error) {
+                    service.finishAction(1, String(error));
+                    return;
+                }
+            }
             service.finishAction(exitCode, actionError.text);
         }
     }

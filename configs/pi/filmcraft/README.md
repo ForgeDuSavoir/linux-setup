@@ -3,14 +3,14 @@
 `install_filmcraft_ai.sh` is called by `configs/install_configs.sh`. It installs:
 
 - `~/.local/bin/filmcraft-ai [project.fcproj]` and its `filmcraft-ai-session` helper;
-- `~/.local/share/applications/filmcraft-ai.desktop` as the default for `application/x-filmcraft` (`.fcproj`), without changing video/audio defaults;
+- `~/.local/share/applications/filmcraft-ai.desktop` as an optional **Open With** assistant entry for `application/x-filmcraft` (`.fcproj`); native `ai.storyteller.filmcraft.desktop` is the default, with video/audio defaults unchanged;
 - the user FilmCraft MIME override needed by Thunar/GIO to recognize a `.fcproj` as a FilmCraft project instead of generic JSON;
 - the FilmCraft skill under `~/.agents/skills/filmcraft/`;
 - a **disabled** `filmcraft_live` server in `~/.pi/agent/mcp.json`, enabled only by the dedicated Pi working directory `~/.local/share/filmcraft-ai/.pi/mcp.json`. PhotoCraft is disabled within that directory, and unaffected elsewhere.
 
 ## Usage
 
-Double-click a `.fcproj` in Thunar, or run `filmcraft-ai '/path with spaces/project.fcproj'`. The launcher refuses a missing project, an already-running FilmCraft process or an occupied control port; close a normal FilmCraft window before launching assisted mode. The native FilmCraft desktop entry remains available via **Open With**. It starts FilmCraft on `127.0.0.1:9876` and opens Pi in Kitty. On first use, Pi asks you to trust the dedicated directory: review `~/.local/share/filmcraft-ai/.pi/mcp.json`, then approve if it matches this setup. Project trust is not a filesystem sandbox.
+Double-click a `.fcproj` in Thunar to open native FilmCraft **without Pi**. For assistance, choose **Open With → FilmCraft + assistant**, or run `filmcraft-ai '/path with spaces/project.fcproj'`. The launcher refuses a missing project, an already-running FilmCraft process or an occupied control port; close a normal FilmCraft window before launching assisted mode. The assisted launcher starts FilmCraft on `127.0.0.1:9876` and opens Pi in Kitty. On first use, Pi asks you to trust the dedicated directory: review `~/.local/share/filmcraft-ai/.pi/mcp.json`, then approve if it matches this setup. Project trust is not a filesystem sandbox.
 
 ### Conversation per project
 

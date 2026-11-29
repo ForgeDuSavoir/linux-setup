@@ -54,7 +54,7 @@ if command -v desktop-file-validate >/dev/null 2>&1; then
     desktop-file-validate "$DESKTOP_DIR/photocraft-ai.desktop"
 fi
 update-desktop-database "$DESKTOP_DIR" >/dev/null 2>&1 || true
-xdg-mime default photocraft-ai.desktop application/x-photocraft
+python3 "$SCRIPT_DIR/../../default_applications/configure_project_editors.py" --apply --app photocraft
 
-echo '✓ PhotoCraft + Pi launcher and .pcraft default installed.'
+echo '✓ PhotoCraft + Pi launcher installed; native PhotoCraft is the .pcraft default.'
 echo "  Pi will ask you to trust $SESSION_DIR on first use; review its .pi/mcp.json first."

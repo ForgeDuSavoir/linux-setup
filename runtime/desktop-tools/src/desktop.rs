@@ -143,6 +143,9 @@ impl<N: Native, S: Store, C: Core> Desktop<N, S, C> {
         }
     }
     fn session_empty(&mut self, state: &State, id: &SessionId) -> Result<bool> {
+        Ok(self.session_clients(state, id)?.is_empty())
+    }
+    pub(crate) fn session_clients(&mut self, state: &State, id: &SessionId) -> Result<Vec<Value>> {
         let owned: Vec<_> = state
             .order
             .iter()
@@ -153,21 +156,29 @@ impl<N: Native, S: Store, C: Core> Desktop<N, S, C> {
             .iter()
             .map(|slot| format!("special:sm-{}-{slot}", id.0))
             .collect();
-        for client in rows(self.workspace.native.query("clients")?)? {
-            let ws = &client["workspace"];
-            if ws
-                .get("name")
-                .and_then(Value::as_str)
-                .is_some_and(|s| specials.iter().any(|v| v == s))
-                || ws
-                    .get("id")
-                    .and_then(Value::as_i64)
-                    .is_some_and(|id| id > 0 && owned.contains(&id))
-            {
-                return Ok(false);
-            }
+        Ok(rows(self.workspace.native.query("clients")?)?
+            .into_iter()
+            .filter(|client| {
+                let ws = &client["workspace"];
+                ws.get("name")
+                    .and_then(Value::as_str)
+                    .is_some_and(|s| specials.iter().any(|v| v == s))
+                    || ws
+                        .get("id")
+                        .and_then(Value::as_i64)
+                        .is_some_and(|id| id > 0 && owned.contains(&id))
+            })
+            .collect())
+    }
+    pub(crate) fn menu_stop_clients(&mut self, id: &SessionId) -> Result<Vec<Value>> {
+        self.visible_scratchpad()?;
+        let live = Sessions::parse(&self.request(&["list"])?)?;
+        let fallback = Self::stop_fallback(&live, id)?;
+        let state = self.workspace.read_state()?;
+        if fallback.is_none() && state.owner(self.workspace.active()?) == id.0 {
+            return Err("displayed and logical sessions differ; close refused".into());
         }
-        Ok(true)
+        self.session_clients(&state, id)
     }
     pub fn stop_fallback(before: &Sessions, id: &SessionId) -> Result<Option<SessionId>> {
         let index = before
