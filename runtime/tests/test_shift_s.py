@@ -40,4 +40,24 @@ hl={get_workspace=function(id) if id==2 or EXIST then return {id=id} end end,
 '''.replace('EXIST','true' if existing else 'false').replace('ACTIVE',str(active)).replace('WINDOW_WS',str(window_ws)).replace('COUNT',str(count))
   r=subprocess.run(['lua','-'],input=setup+code+'\nassert(moved=='+str(target)+')',capture_output=True,text=True)
   assert (r.returncode==0)==ok,(is_shared,count,active,window_ws,existing,r.stderr)
-print('Shift+S: 8 current policy cases, exact Lua count/source/target guards, owner order, singleton no-op, empty cleanup, failure/no replay passed; no live windows.')
+for mode in ['focused', 'empty', 'focus-behind', 'multimonitor']:
+ c=m.scenario('move-next');w=c['world'];w['special']='special:global'
+ if mode=='empty':w['focused']=None
+ if mode in ['focused','multimonitor']:
+  w['clients'].append({'address':'0xabc','workspace':{'id':-99,'name':w['special']}});w['focused']='0xabc'
+ if mode=='multimonitor':w['other_visible']=[8]
+ a=run(c);assert a['ok']==(mode!='multimonitor'),(mode,a)
+ moves=[e for e in a['world']['events'] if e[0]=='move']
+ assert moves==([['move',1,'0xabc']] if mode=='focused' else []),(mode,moves)
+ assert a['state']['owners']==c['state']['owners'] and a['state']['next_id']==9
+ if mode=='focused':scratch=a['codes'][0][1]
+for active,visible,name,address,source,ok in [(1,True,'special:global','0xabc',-99,True),(2,True,'special:global','0xabc',-99,False),(1,True,'special:other','0xabc',-99,False),(1,True,'special:global','0xabd',-99,False),(1,True,'special:global','0xabc',1,False),(1,False,'special:global','0xabc',-99,False)]:
+ setup=f'''local count=0
+ hl={{get_monitors=function() return {{{{}}}} end,get_active_workspace=function() return {{id={active}}} end,
+ get_active_special_workspace=function() return {{id=-99,name={json.dumps(name)}}} end,
+ get_active_window=function() return {{address={json.dumps(address)},visible={str(visible).lower()},mapped=true,workspace={{id={source}}}}} end,
+ dispatch=function() count=count+1 end,dsp={{window={{move=function(a) assert(a.workspace==1 and a.window=='address:0xabc');return a end}}}}}}
+'''
+ r=subprocess.run(['lua','-'],input=setup+scratch+'\nassert(count==1)',capture_output=True,text=True)
+ assert (r.returncode==0)==ok,r.stderr
+print('Shift+S: ordinary navigation and scratchpad return, empty/background-focus no-op, exact Lua race guards; no live windows.')

@@ -372,6 +372,35 @@ impl<N: Native, S: Store> Controller<N, S> {
         Ok(())
     }
     pub fn move_next(&mut self, state: &mut State) -> Result<()> {
+        let monitors = array(self.native.query("monitors")?)?;
+        let monitor = monitors
+            .iter()
+            .find(|m| m["focused"].as_bool() == Some(true))
+            .or_else(|| {
+                if monitors.len() == 1 {
+                    monitors.first()
+                } else {
+                    None
+                }
+            })
+            .ok_or("cannot determine focused monitor")?;
+        let special = monitor["specialWorkspace"]["name"].as_str().unwrap_or("");
+        if !special.is_empty() {
+            if monitors.len() != 1 {
+                return Err("scratchpad transfer requires one monitor".into());
+            }
+            let target = id(&monitor["activeWorkspace"])?;
+            let client = self.native.query("activewindow")?;
+            if client["workspace"]["name"].as_str() != Some(special) {
+                return Ok(());
+            }
+            let Some(address) = client["address"].as_str().filter(|a| !a.is_empty()) else {
+                return Ok(());
+            };
+            let code = native::scratchpad_to_current(target, special, address)?;
+            self.native.ctl(&["eval", &code])?;
+            return Ok(());
+        }
         let Some((ws, address)) = self.movement_source(state)? else {
             return Ok(());
         };

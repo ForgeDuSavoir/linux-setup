@@ -10,7 +10,11 @@ not numeric IDs, other sessions' workspaces or window origins.
   allocate a fresh workspace immediately after it, same owner, move/follow there.
 - Last workspace contains exactly one window: move/follow to the owner's first
   workspace; existing cleanup drops the emptied source. If first == last, no-op.
-- No ordinary focused window / special-workspace window: no-op as before.
+- With a scratchpad visible, move only its focused window onto the current
+  ordinary workspace, without allocating a new one. An empty scratchpad, or
+  ordinary-window focus behind it, is a no-op. The move revalidates focus,
+  source and destination in the same Lua dispatch under the desktop lock.
+- With no scratchpad and no ordinary focused window: no-op as before.
 
 Tail branch revalidates source workspace, captured window still in that source,
 active workspace and shared/singleton count in the same Lua eval as movement.
@@ -23,6 +27,11 @@ SUPER+Tab and SUPER+Shift+Tab were subsequently unbound in stage 3; this does
 not alter the Shift+S policy above. Legacy CLI helpers remain compatible.
 
 ## Validation/deployment
+
+Scratchpad return installed 2026-11-29: generation `eccadba12f4d98c0aa3c4539`,
+backup `desktop-cohort/20261129T115846-pcv7bihf`. Added private fixture and exact
+Lua scratchpad tests; ordinary tests still pass. Live windows, sessions, metadata,
+QML and shell PID verified unchanged. No live movement used to test.
 
 - Eight current-policy scenarios using the real Rust controller with in-memory
   compositor: shared/singleton tail, single-workspace variants, normal successor,

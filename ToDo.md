@@ -1,5 +1,7 @@
 # To do
 
+- [x] Add guarded Shift+S scratchpad-to-current workspace transfer, preserving ordinary navigation. Private tests passed; generation `eccadba12f4d98c0aa3c4539` installed, no Quickshell restart.
+
 - [x] Pin Fit Scroller v0.1.2 and its verified upstream SHA-256. Installed with the targeted script; prior runtime files already matched the release byte-for-byte, so no reload. Syntax and idempotent reinstall verified.
 
 - [x] Use pure fade for session transitions; generated Lua tests passed and visuals-only deployment `52d4527b804c7120ea59afa6` preserved the ordinary/special animations and live state without restarting Quickshell.

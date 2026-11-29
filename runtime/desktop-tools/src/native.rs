@@ -108,6 +108,36 @@ pub fn confirm_empty(ws: i64) -> String {
         "local w=hl.get_active_workspace(); if not hl.get_workspace({ws}) or not w or w.id ~= {ws} or #hl.get_workspace_windows({ws}) ~= 0 then error(\"new empty workspace is not active\") end"
     )
 }
+/// Move only the captured, still-focused scratchpad window; never act on the
+/// ordinary window behind an empty special workspace.
+pub fn scratchpad_to_current(target: i64, special: &str, address: &str) -> Result<String> {
+    if !(1..=crate::state::MAX_ID).contains(&target)
+        || !special.starts_with("special:")
+        || !special
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b":_-".contains(&c))
+        || !address
+            .strip_prefix("0x")
+            .is_some_and(|s| !s.is_empty() && s.bytes().all(|c| c.is_ascii_hexdigit()))
+    {
+        return Err("invalid scratchpad transfer context".into());
+    }
+    let dispatch = move_window(target, address, false)?;
+    Ok(format!(
+        r#"
+local target = hl.get_active_workspace()
+local special = hl.get_active_special_workspace()
+local w = hl.get_active_window()
+if #hl.get_monitors() ~= 1 or not target or target.id ~= {target}
+    or not special or special.name ~= "{special}"
+    or not w or w.address ~= "{address}" or not w.mapped or not w.visible
+    or not w.workspace or w.workspace.id ~= special.id then
+    error("scratchpad context changed; move refused")
+end
+hl.dispatch({dispatch})
+"#
+    ))
+}
 pub fn move_window(ws: i64, address: &str, fresh: bool) -> Result<String> {
     if address.is_empty() || !address.bytes().all(|c| c.is_ascii_hexdigit() || c == b'x') {
         return Err("unsafe window address".into());
