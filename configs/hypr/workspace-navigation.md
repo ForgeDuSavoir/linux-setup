@@ -17,6 +17,8 @@ Hyprland workspace ownership and navigation are desktop policies in `linux-setup
 
 Desktop metadata v3 in `$XDG_RUNTIME_DIR/hyprland/workspace-columns.json` stores `order` (ordinary IDs), `owners` (ID to UUID or `neutral`), `preferred` (owner to ID), and `next_id` (allocation cursor). `workspace-columns.lock` guards mutations. `neutral` is the internal unowned marker; scoped scratchpads use `special:sm-<UUID>-<slot>`, unowned ones use `special:session-*`, and `special:global` stays shared.
 
+Hyprland 0.57 omits numeric IDs for special workspaces. They are excluded from ordinary workspace enumeration before ID validation, even when a scratchpad is hidden. Scratchpad visibility and window membership are still checked separately by name.
+
 IDs are not positions. Insertion allocates a fresh ID without renumbering existing workspaces. The cursor advances even if fresh focus is uncertain. Native guards validate focus, owner context and target before dispatch; uncertainty never authorizes replay or speculative adoption. When an active workspace empties, cleanup prefers a previous occupied workspace of the same owner, then a next one. It never switches to another session just to remove an empty workspace. An empty workspace can be removed when left; cleanup does not stop its logical session. [Close events](../../runtime/close-events.md) wait for the affected window outside the desktop lock.
 
 ## Guarded SUPER+Q

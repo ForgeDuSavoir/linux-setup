@@ -64,6 +64,15 @@ class Cli(unittest.TestCase):
                     if p.poll() is None:p.kill();p.wait()
         world=self.world();self.assertEqual(world['bar_phases'],['ready']);self.assertEqual(world.get('generation',0),0)
         self.assertEqual([e for e in world['events'] if e[0]=='request' and e[1][0] in ('stop','start')],[['request',['stop','A']],['request',['stop','B']]])
+    def test_initialization_ignores_unnumbered_global_scratchpad(self):
+        world=self.world()
+        global_ws={'type':'special','address':'special:global','name':'special:global'}
+        world['special_workspaces']=[{**global_ws,'windows':1}]
+        world['clients'].append({'address':'0xaa','workspace':global_ws})
+        self.e.worldfile.write_text(json.dumps(world))
+        r=self.call();self.assertEqual(r.returncode,0,r.stderr)
+        self.assertEqual(json.loads(self.e.marker.read_text())['phase'],'ready')
+        self.assertEqual(self.world()['clients'],world['clients'])
     def test_backup_and_marker_private_and_old_bytes_preserved(self):
         before=self.e.metadata.read_bytes();r=self.call();self.assertEqual(r.returncode,0,r.stderr)
         backups=list(self.e.directory.glob('session-startup-backup-*'));self.assertEqual(len(backups),1);backup=backups[0]

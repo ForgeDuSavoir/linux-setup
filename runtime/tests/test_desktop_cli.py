@@ -62,6 +62,25 @@ class Cli(unittest.TestCase):
         r=self.call('status');self.assertEqual(r.returncode,0,r.stderr);data=json.loads(r.stdout)
         for key in ['revision','active_session_id','sessions','displayed_context','context_confirmed']:self.assertIn(key,data)
         self.assertEqual(data['active_session_id'],data['displayed_context']);self.assertIs(data['context_confirmed'],True)
+    def test_hidden_global_scratchpad_without_numeric_id_does_not_block_close_or_start(self):
+        world=self.world()
+        global_ws={'type':'special','address':'special:global','name':'special:global'}
+        ordinary={'address':'0xaa','workspace':{'id':3,'name':'3'}}
+        world['special_workspaces']=[{**global_ws,'windows':1}]
+        world['clients'] += [ordinary,{'address':'0xbb','workspace':global_ws}]
+        world['window']=ordinary
+        self.e.file.write_text(json.dumps(world))
+
+        r=self.call('close','3');self.assertEqual(r.returncode,0,r.stderr)
+        self.assertEqual(json.loads(r.stdout),{'closed_window_requested':True})
+        self.assertIn(['close','0xaa'],self.world()['events'])
+
+        r=self.call('start','--neutral');self.assertEqual(r.returncode,0,r.stderr)
+        after=self.world()
+        self.assertEqual(after['selected'],'D')
+        self.assertNotEqual(after['active'],3)
+        self.assertEqual(after['clients'],world['clients'])
+        self.assertEqual(after['special_workspaces'],world['special_workspaces'])
     def test_actual_q_lua_binding_still_freezes_keypress_workspace(self):
         binding=ROOT.parent/'configs/hypr/files/keybinds.lua'
         code='''local binds,commands={},{};local ws={id=3};local function proxy() return setmetatable({},{__index=function(t,k)local p=proxy();rawset(t,k,p);return p end,__call=function()return function()end end}) end

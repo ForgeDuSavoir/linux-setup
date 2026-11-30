@@ -72,9 +72,11 @@ impl<N: Native, S: Store> Controller<N, S> {
     pub fn active(&mut self) -> Result<i64> {
         id(&self.native.query("activeworkspace")?)
     }
-    fn existing(&mut self) -> Result<BTreeSet<i64>> {
+    pub(crate) fn existing(&mut self) -> Result<BTreeSet<i64>> {
         let ids: BTreeSet<i64> = array(self.native.query("workspaces")?)?
             .iter()
+            // Hyprland 0.57 omits numeric IDs on special workspaces.
+            .filter(|ws| ws["type"].as_str() != Some("special"))
             .map(id)
             .filter(|v| !matches!(v,Ok(n) if *n<=0))
             .collect::<Result<_>>()?;

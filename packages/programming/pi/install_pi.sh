@@ -102,6 +102,9 @@ install -m 0644 "$SOURCE_CONVERSATION_NAVIGATION_EXTENSION_FILE" "$CONVERSATION_
 echo "==> Installing ${APP_NAME} session-aware completion notifications..."
 python3 "${SCRIPT_DIR}/../../../configs/pi/session-notifications/install.py" --apply
 
+echo "==> Installing ${APP_NAME} model-review skill..."
+python3 "${SCRIPT_DIR}/model-review/install.py" --apply
+
 echo "==> Installing ${APP_NAME} keybindings..."
 mkdir -p "$AGENT_DIR"
 python3 "${SCRIPT_DIR}/install_keybindings.py" --apply

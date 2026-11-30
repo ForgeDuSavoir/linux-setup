@@ -51,6 +51,20 @@ else:raise SystemExit('unexpected fake query')
         r=self.run_cli('snapshot');self.assertEqual(r.returncode,0,r.stderr)
         self.assertTrue((runtime/'hyprland/workspace-columns.lock').exists())
         self.assertFalse((runtime/'hyprland/workspace-columns.json').exists())
+    def test_bar_snapshot_ignores_unnumbered_special_workspaces(self):
+        before=self.state.read_bytes()
+        ordinary=self.run_cli('bar-snapshot');self.assertEqual(ordinary.returncode,0,ordinary.stderr)
+        self.change(workspaces=DATA['native']['workspaces']+[
+            {'type':'special','address':'special:global','name':'special:global','windows':1}])
+        r=self.run_cli('bar-snapshot');self.assertEqual(r.returncode,0,r.stderr)
+        self.assertEqual(json.loads(r.stdout),json.loads(ordinary.stdout))
+        self.assertEqual(self.state.read_bytes(),before)
+    def test_normal_workspace_without_numeric_id_is_still_rejected(self):
+        before=self.state.read_bytes()
+        self.change(workspaces=DATA['native']['workspaces']+[{'type':'normal','address':'name:other'}])
+        r=self.run_cli('migrate');self.assertNotEqual(r.returncode,0)
+        self.assertIn('missing native workspace ID',r.stderr)
+        self.assertEqual(self.state.read_bytes(),before)
     def test_snapshot_missing_does_not_initialize(self):
         self.state.unlink();r=self.run_cli('snapshot');self.assertEqual(r.returncode,0,r.stderr);self.assertFalse(self.state.exists())
     def test_legacy_snapshot_does_not_migrate(self):

@@ -10,7 +10,7 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     time::{Duration, Instant},
 };
 
@@ -225,16 +225,7 @@ pub fn initialize<N: Native, S: StartupStore, C: Core>(
         }
         let before = wait_for_core(desktop, Duration::from_secs(10))?;
         let before_ids = Sessions::parse(&before)?;
-        let workspaces = desktop.workspace.native.query("workspaces")?;
-        let mut existing: BTreeSet<i64> = workspaces
-            .as_array()
-            .ok_or("invalid native workspaces")?
-            .iter()
-            .map(|v| v["id"].as_i64().ok_or("invalid workspace ID".to_owned()))
-            .collect::<Result<Vec<i64>>>()?
-            .into_iter()
-            .filter(|id| *id > 0)
-            .collect();
+        let mut existing = desktop.workspace.existing()?;
         let initial_workspace = desktop.workspace.active()?;
         existing.insert(initial_workspace);
         let state = state::project(None, &existing)?;

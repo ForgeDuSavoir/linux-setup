@@ -47,7 +47,9 @@ class Backend:
         w=self.w
         if key=='monitors':return copy.deepcopy(w.get('monitors',[{'focused':True,'activeWorkspace':{'id':w['active']},'specialWorkspace':{'name':w['special']}}]))
         if key=='clients':return copy.deepcopy(w['clients'])
-        if key=='workspaces':return [{'id':ws} for ws in sorted({w['active'],1,*(c['workspace']['id'] for c in w['clients'] if c['workspace']['id']>0)})]
+        if key=='workspaces':
+            ids={c['workspace'].get('id',0) for c in w['clients']}
+            return [{'id':ws} for ws in sorted({w['active'],1,*(ws for ws in ids if ws>0)})]+copy.deepcopy(w.get('special_workspaces',[]))
         if key=='activeworkspace':return {'id':w['active']}
         if key=='activewindow':return copy.deepcopy(w['window'])
         raise AssertionError(key)
