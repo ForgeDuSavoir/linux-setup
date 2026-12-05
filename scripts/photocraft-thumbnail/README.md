@@ -14,9 +14,23 @@ only with a gap >=15 and dark <=75% of bright. Otherwise fail and request explic
 The result has two editable embedded pixel layers, named after the inputs.
 Only the exact reviewed Grayscale/U8 raster mask and its compressed tiles are
 copied from `photocraft-thumbnail-mask.zip`; never reference-project image pixels.
+The horizontal gradient retains its start at approximately x=465 and runs half
+as far as the original (ending near x=767 instead of x=1068). The mask stays
+editable and existing projects are not changed.
 No YouTube export or GUI opening is added. Final headless CLI inspection checks
 size, bounds, ordering and mask before atomic no-overwrite hardlink publication.
 Handled failures clean the operation's own private local temporary directory.
+
+The asset can be regenerated from the frozen original with `zstd` and `b3sum`:
+
+```sh
+mask=scripts/photocraft-thumbnail/photocraft-thumbnail-mask.zip
+python3 scripts/photocraft-thumbnail/shorten_mask.py \
+  "tools/runtime-migration/oracles/$mask" /tmp/photocraft-thumbnail-mask.zip
+```
+
+On an asset update, review the result and update the SHA-256 pin in
+`runtime/install_thumbnail.py`.
 
 ## Install / restore
 

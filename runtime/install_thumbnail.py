@@ -14,7 +14,7 @@ import time
 
 HERE=Path(__file__).resolve().parent
 ASSET=HERE.parent/'scripts/photocraft-thumbnail/photocraft-thumbnail-mask.zip'
-MASK_SHA='ed7ed1e859fcc030c517e12c5ac8d022392cd561d02bf42839fc61f77ef6d720'
+MASK_SHA='e63159a6df8e82dbe362f7283da642440e72d8d4a5a5a195db0bed5b1ad1f49d'
 NAMES=('photocraft-thumbnail','photocraft-thumbnail-mask.zip')
 spec=importlib.util.spec_from_file_location('thumbnail_runtime_builder',HERE/'install_notify.py')
 builder=importlib.util.module_from_spec(spec);spec.loader.exec_module(builder)
@@ -55,12 +55,12 @@ def apply():
         records[t.name]={'before':digest(t),'mode':stat.S_IMODE(t.stat().st_mode) if t.exists() else None,'after':digest(s)}
         if t.exists():shutil.copy2(t,backup/t.name)
     (backup/'manifest.json').write_text(json.dumps({'version':1,'files':records})+'\n')
-    # Mask first; this is the unchanged reviewed asset shared by old/new helpers.
+    # Mask first; the new mask retains the format understood by the previous helper.
     # Each replacement is atomic, not a claim of a two-file transaction.
     for s,t,m in reversed(list(zip(sources,out,modes))):
         if not t.exists() or digest(t)!=digest(s) or stat.S_IMODE(t.stat().st_mode)!=m:atomic(s,t,m)
     print(f'Private backup: {backup}')
-    print('Installed Rust photocraft-thumbnail and unchanged reference mask only; no GUI/media/terminal/reload.')
+    print('Installed Rust photocraft-thumbnail and reference mask only; no GUI/media/terminal/reload.')
 
 def restore(backup):
     if not backup.is_absolute() or any(p.is_symlink() for p in [backup,*backup.parents]):raise RuntimeError('unsafe backup')

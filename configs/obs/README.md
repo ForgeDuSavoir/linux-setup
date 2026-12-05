@@ -78,9 +78,10 @@ Both suites are included in `runtime/check.sh`.
 ## Existing automation / full settings
 
 The Forge du Savoir and Gaming recording-stop hooks both run
-`pre-edit --pauses vad`. The project and desktop-audio WAV are written in a
-`*_premontage_vad/` folder beside the recording. The normal setup installs the
-Silero model; for an existing setup, see the [pre-edit setup](../../scripts/pre-edit/README.md).
+`pre-edit --pauses vad`. The hooks run in the recording’s project folder;
+`*_premontage_vad.fcproj` and `*_bureau_vad.wav` are written there beside the
+recording, without an extra subfolder. The normal setup installs the Silero
+model; for an existing setup, see the [pre-edit setup](../../scripts/pre-edit/README.md).
 
 `--scripts-only` updates the hooks without touching scenes or profiles. If the
 system Lua files already match, only the shell hooks are installed and no OBS

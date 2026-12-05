@@ -48,7 +48,7 @@ The ZIP/JSON layer then:
 - Requires format v1 and 1920×1080, exactly bottom/top named layers without an
   existing mask, and the original Grayscale/U8/no-alpha mask format.
 - Requires 40 unique coordinates covering 8×5 and 64-character lowercase hex
-  tile references (36 unique compressed tiles in the reviewed asset).
+  tile references (23 unique compressed tiles in the current asset).
 - Attaches exactly the reference mask JSON to the top layer only, preserves
   unknown document fields/large integers, and copies **only** required reference
   tile bytes. Additional template image pixels are never copied.
@@ -96,7 +96,7 @@ non-v1 matching future schemas. Existing valid v1 documents are unchanged.
 
 ```sh
 python3 runtime/install_thumbnail.py               # no-effect plan
-python3 runtime/install_thumbnail.py --apply       # helper + unchanged mask only
+python3 runtime/install_thumbnail.py --apply       # helper + reference mask only
 python3 runtime/install_thumbnail.py --restore /absolute/private/backup
 bash scripts/photocraft-thumbnail/install_photocraft-thumbnail.sh # legacy apply entry
 ```
@@ -104,8 +104,8 @@ bash scripts/photocraft-thumbnail/install_photocraft-thumbnail.sh # legacy apply
 Rust 1.96.1, locked offline build, ELF/version verification. Require external tools,
 but never install packages, open a GUI or process images during installation.
 Private backup/manifest, atomic individual replacements at 0755/0644, fsync,
-idempotence and symlink/nonregular-target refusal. Mask-first deployment uses the
-same reviewed mask as the previous helper; this is **not** a two-file transaction.
+idempotence and symlink/nonregular-target refusal. Mask-first deployment retains the same mask format as the previous helper;
+this is **not** a two-file transaction.
 Explicit restore validates backup privacy/ownership/hashes and refuses foreign
 later target edits; no automatic rollback or replay. Normal `install_scripts.sh`
 still delegates to this entry and cannot restore Python. Thunar's public command

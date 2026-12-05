@@ -26,9 +26,10 @@ PY
 before="$(sha256sum "$DIR"/*.png)"
 "$TOOL" "$DIR"
 [[ "$before" == "$(sha256sum "$DIR"/*.png)" ]]
-python3 - "$DIR/miniature.pcraft" "$SCRIPT_DIR/photocraft-thumbnail-mask.zip" <<'PY'
+python3 - "$DIR/miniature.pcraft" "$SCRIPT_DIR/photocraft-thumbnail-mask.zip" \
+    "$SCRIPT_DIR/../../tools/runtime-migration/oracles/scripts/photocraft-thumbnail/photocraft-thumbnail-mask.zip" <<'PY'
 import json, subprocess, sys, zipfile
-file, template = sys.argv[1:]
+file, template, original = sys.argv[1:]
 info = json.loads(subprocess.check_output(['photocraft-cli','info',file,'--compact'], text=True))
 assert (info['width'], info['height']) == (1920,1080), info
 assert [(l['name'],l['bounds'],l['hasMask']) for l in info['layers']] == [
@@ -40,6 +41,22 @@ with zipfile.ZipFile(file) as result,zipfile.ZipFile(template) as reference:
     for tile in mask['surface']['tiles']:
         path = 'tiles/' + tile['hash'] + '.zst'
         assert result.read(path) == reference.read(path)
+
+def rows(path):
+    with zipfile.ZipFile(path) as archive:
+        mask = json.loads(archive.read('mask.json'))['mask']
+        tiles = {(t['tx'], t['ty']): subprocess.check_output(
+            ['zstd', '-dq'], input=archive.read(f"tiles/{t['hash']}.zst"))
+            for t in mask['surface']['tiles']}
+    for y in range(1080):
+        offset = y % 256 * 256
+        yield b''.join(tiles[tx, y // 256][offset:offset + 256] for tx in range(8))[:1920]
+
+for old, new in zip(rows(original), rows(template), strict=True):
+    transition = old[465::2]
+    assert new[:465] == old[:465]
+    assert new[465:465 + len(transition)] == transition
+    assert max(new[800:]) <= 1  # Retain the original mask’s one-level dithering.
 PY
 hash="$(sha256sum "$DIR/miniature.pcraft" | cut -d' ' -f1)"
 if "$TOOL" "$DIR" > "$TMP/error" 2>&1; then

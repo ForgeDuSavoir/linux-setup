@@ -30,30 +30,64 @@ ffmpeg -nostdin -v error -f lavfi -i 'color=c=black:s=320x240:r=25:d=6' \
     -map 0:v -map 1:a -map 2:a -ac 2 -c:v libx264 -c:a aac "$video"
 original="$(sha256sum "$video")"
 cd -- "$root"
-vad_out="$root/media/clip avec espaces_premontage_vad"
-vad_project="$vad_out/clip avec espaces_premontage_vad.fcproj"
+vad_project="$root/clip avec espaces_premontage_vad.fcproj"
+vad_wav="$root/clip avec espaces_bureau_vad.wav"
+volume_wav="$root/clip avec espaces_bureau.wav"
+printf 'existing volume output' >"$volume_wav"
+ln -s -- "missing.wav" "$vad_wav"
+if bash "$script" --pauses vad "$video"; then
+  echo 'Dangling WAV destination incorrectly accepted' >&2; exit 1
+fi
+[[ -L "$vad_wav" && ! -e "$vad_project" ]]
+rm -- "$vad_wav"
 for invalid in empty invalid; do
   if VAD_RESULT="$invalid" bash "$script" --pauses vad "$video"; then
     echo 'Empty or incomplete VAD output incorrectly succeeded' >&2; exit 1
   fi
-  [[ ! -e "$vad_out" ]]
+  [[ ! -e "$vad_project" && ! -e "$vad_wav" ]]
 done
-# A bare invocation must produce the VAD project too.
+# A bare invocation from another directory must publish both files in the CWD.
 bash "$script" "$video"
-[[ -s $vad_project && -s "$vad_out/clip avec espaces_bureau.wav" ]]
-[[ $(find "$vad_out" -mindepth 1 -maxdepth 1 -printf '.') == '..' ]]
-[[ -z $(find "$root/media" -maxdepth 1 -name '.pre-edit-vad.*' -print -quit) ]]
+[[ -s "$vad_project" && -s "$vad_wav" ]]
+[[ $(<"$volume_wav") == 'existing volume output' ]]
+[[ ! -e "$root/media/clip avec espaces_premontage_vad.fcproj" ]]
+[[ ! -d "$root/media/clip avec espaces_premontage_vad" ]]
+[[ -z $(find "$root" "$root/media" -maxdepth 1 -name '*pre-edit-vad.*' -print -quit) ]]
 filmcraft-cli --project "$vad_project" exec media.findMissing | jq -e '.missing == []' >/dev/null
 filmcraft-cli --project "$vad_project" inspect sequence | jq -e '
   .durationFrames == 80 and (.audio | length) == 3 and
   ([.video[0].items[] | [.sourceIn, .sourceOut] | map(. / 254016000000)] == [[0.72, 2.32], [3.72, 5.32]])
 ' >/dev/null
-before="$(sha256sum "$vad_project")"
+before="$(sha256sum "$vad_project" "$vad_wav")"
 if bash "$script" --pauses vad "$video"; then
   echo 'Existing output incorrectly accepted' >&2; exit 1
 fi
 status=0
 bash "$script" --pauses transcript "$video" || status=$?
 [[ $status == 2 ]]
-[[ $(sha256sum "$vad_project") == "$before" && $(sha256sum "$video") == "$original" ]]
-echo 'VAD pre-edit: exact ranges with padding, no speech, no overwrite and unsupported mode passed.'
+[[ $(sha256sum "$vad_project" "$vad_wav") == "$before" && $(sha256sum "$video") == "$original" ]]
+
+# If relinking fails after the WAV was published, no partial pair is left.
+export REAL_FILMCRAFT_CLI="$(command -v filmcraft-cli)"
+cat >"$root/bin/filmcraft-cli" <<'EOF'
+#!/bin/bash
+if [[ "$1" == --project && "${2##*/}" == .pre-edit-vad.*.fcproj && "${3:-}" == --save && "${4:-}" == run ]]; then
+  exit 1
+fi
+exec "$REAL_FILMCRAFT_CLI" "$@"
+EOF
+chmod +x "$root/bin/filmcraft-cli"
+cd -- "$root/media"
+if bash "$script" "${video##*/}"; then
+  echo 'Relink failure incorrectly accepted' >&2; exit 1
+fi
+[[ ! -e "${vad_project##*/}" && ! -e "${vad_wav##*/}" ]]
+[[ -z $(find . -maxdepth 1 -name '*pre-edit-vad.*' -print -quit) ]]
+rm -- "$root/bin/filmcraft-cli"
+
+# Same-directory invocation, as used by the OBS hooks.
+bash "$script" "${video##*/}"
+[[ -s "${vad_project##*/}" && -s "${vad_wav##*/}" ]]
+filmcraft-cli --project "${vad_project##*/}" exec media.findMissing | jq -e '.missing == []' >/dev/null
+[[ $(sha256sum "$video") == "$original" ]]
+echo 'VAD pre-edit: exact ranges, output location, no overwrite and rollback passed.'

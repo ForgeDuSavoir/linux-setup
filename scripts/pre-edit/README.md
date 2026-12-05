@@ -10,12 +10,13 @@ pre-edit --pauses volume './prise.mkv'
 pre-edit './prise.mkv'  # équivaut à --pauses vad
 ```
 
-Le mode VAD accepte aussi un chemin absolu depuis un autre dossier. Il crée
-`prise_premontage_vad/` à côté du rush, avec `prise_premontage_vad.fcproj`
-et `prise_bureau.wav`, sans écraser un dossier existant. Garder le dossier
-de sortie et le rush ensemble : le projet utilise des chemins relatifs.
-Les fichiers intermédiaires sont temporaires. Les deux modes visent les
-prises OBS avec deux flux audio stéréo, micro puis bureau.
+Les deux modes écrivent directement dans le dossier courant. Le mode VAD
+crée `prise_premontage_vad.fcproj` et `prise_bureau_vad.wav` sans écraser les
+fichiers existants. Les noms distincts permettent de garder aussi le résultat
+du mode volume (`prise_premontage.fcproj` et `prise_bureau.wav`).
+Le VAD accepte un rush situé ailleurs ; ne pas déplacer le rush ou le WAV
+indépendamment du projet, qui les référence par chemin relatif. Les deux
+modes visent les prises OBS avec deux flux audio stéréo, micro puis bureau.
 
 ## Détection vocale Silero sans transcription
 

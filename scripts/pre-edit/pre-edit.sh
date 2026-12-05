@@ -75,12 +75,26 @@ vad_keep_ranges() {
   ' "$1"
 }
 
-# En mode VAD, publier ensemble le projet et son WAV bureau.
+# En mode VAD, publier le WAV bureau puis le projet qui le référence.
 vad_pre_edit() (
-  local input source stem name parent destination work='' project movie desktop model tool
-  local imported result params pauses failure='préparation du mode VAD échouée'
+  local input source stem name output work='' project movie audio desktop wav model tool target
+  local candidate='' wav_candidate='' imported result params pauses failure='préparation du mode VAD échouée'
   local -a keep_ranges=()
-  trap 'status=$?; if [[ -n "$work" ]]; then cd /; rm -rf -- "$work" || true; fi; if (( status != 0 )); then filmcraft_failed "$failure"; fi' EXIT
+  cleanup_vad() {
+    local status=$?
+    # Si le projet n'a pas été publié, retirer seulement le WAV de cet essai.
+    if [[ -n "$wav_candidate" && ! -L "$wav" && "$wav_candidate" -ef "$wav" &&
+          ! "$candidate" -ef "$project" ]]; then
+      rm -f -- "$wav" || true
+    fi
+    if [[ -n "$candidate" ]]; then
+      rm -f -- "$candidate" "$output/.${candidate##*/}.lock" || true
+    fi
+    if [[ -n "$wav_candidate" ]]; then rm -f -- "$wav_candidate" || true; fi
+    if [[ -n "$work" ]]; then cd /; rm -rf -- "$work" || true; fi
+    if (( status != 0 )); then filmcraft_failed "$failure"; fi
+  }
+  trap cleanup_vad EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
 
@@ -97,20 +111,22 @@ vad_pre_edit() (
   fi
   model="$(realpath -e -- "$model")"
   input="$(realpath -e -- "$INPUT")"
-  parent="$(dirname -- "$input")"
+  output="$(pwd -P)"
   source="$(basename -- "$input")"
   stem="${source%.*}"
   name="${stem}_premontage_vad"
-  destination="$parent/$name"
-  project="$name.fcproj"
+  project="$output/$name.fcproj"
   desktop="${stem}_bureau.wav"
-  if [[ -e "$destination" || -L "$destination" ]]; then
-    failure="le résultat existe déjà : $destination"
-    exit 1
-  fi
+  wav="$output/${stem}_bureau_vad.wav"
+  for target in "$project" "$wav"; do
+    if [[ -e "$target" || -L "$target" ]]; then
+      failure="le résultat existe déjà : $target"
+      exit 1
+    fi
+  done
 
   echo "▶ Pré-montage VAD : $input"
-  work="$(mktemp -d -- "$parent/.pre-edit-vad.XXXXXX")"
+  work="$(mktemp -d -- "$(dirname -- "$input")/.pre-edit-vad.XXXXXX")"
   cd -- "$work"
   failure='extraction de la piste micro échouée'
   echo '▶ Extraction du micro OBS…'
@@ -134,44 +150,50 @@ vad_pre_edit() (
   # plages du VAD. Ni analyse du volume ni lissage supplémentaire.
   "$AUTOEDITOR" "$PWD/$source" --edit all --margin 0 --smooth 0 \
     --add-in "${keep_ranges[@]}" --export premiere -o "$work/base.xml" --no-open
-  imported="$(filmcraft-cli --save-as "$project" import "$work/base.xml")"
+  imported="$(filmcraft-cli --save-as "$work/$name.fcproj" import "$work/base.xml")"
   jq -e '(.errors | length) == 0 and (.sequences | length) == 1 and ([.documents[]?.offlineMedia[]?] | length) == 0' <<< "$imported" >/dev/null
-  movie="$(filmcraft-cli --project "$project" inspect project \
-    | jq -er '[.root.children[] | select(.type == "Movie") | .item] | if length == 1 then .[0] else empty end')"
-
   failure='préparation du son du bureau échouée'
-  filmcraft-patch-desktop-audio "./$source" "./$project" >"$work/desktop.log" || { printf '%s\n' "$(<"$work/desktop.log")" >&2; exit 1; }
+  filmcraft-patch-desktop-audio "./$source" "./$name.fcproj" >"$work/desktop.log" || { printf '%s\n' "$(<"$work/desktop.log")" >&2; exit 1; }
   [[ -s "$desktop" ]]
-  # Le correctif relie déjà le WAV par son nom. Après publication, la vidéo
-  # originale sera un niveau au-dessus du projet ; garder ce chemin relatif.
-  failure='liaison de la vidéo originale échouée'
-  params="$(jq -nc --argjson item "$movie" --arg path "../$source" '{item:$item,path:$path}')"
-  result="$(filmcraft-cli --project "$project" --save exec media.relink "$params")"
-  jq -e --arg path "../$source" '([.relinked[] | select(.path == $path)] | length) == 1 and (.remaining | length) == 0' <<< "$result" >/dev/null
-  rm -- "$PWD/$source"
+  imported="$(filmcraft-cli --project "$work/$name.fcproj" inspect project)"
+  movie="$(jq -er '[.root.children[] | select(.type == "Movie") | .item] | if length == 1 then .[0] else empty end' <<< "$imported")"
+  audio="$(jq -er '[.root.children[] | select(.type == "Audio") | .item] | if length == 1 then .[0] else empty end' <<< "$imported")"
 
-  failure='renommage de la séquence FilmCraft échoué'
-  params="$(jq -nc --arg name "$name" '{name:$name}')"
-  filmcraft-cli --project "$project" --save exec sequence.settings "$params" >/dev/null
+  # Préparer le projet à sa profondeur finale, pour que FilmCraft puisse
+  # vérifier les liens relatifs avant publication du .fcproj.
+  failure="préparation des fichiers dans le dossier courant échouée : $output"
+  candidate="$(mktemp -- "$output/.pre-edit-vad.XXXXXX.fcproj")"
+  wav_candidate="$(mktemp -- "$output/.pre-edit-vad.XXXXXX.wav")"
+  mv -fT -- "$work/$name.fcproj" "$candidate"
+  mv -fT -- "$work/$desktop" "$wav_candidate"
+  ln -T -- "$wav_candidate" "$wav"
+  cd -- "$output"
+
+  failure='liaison des médias dans le dossier courant échouée'
+  params="$(jq -nc --argjson movie "$movie" --argjson audio "$audio" \
+    --arg input "$(realpath --relative-to="$output" -- "$input")" --arg wav "${wav##*/}" --arg name "$name" '
+      {id:"media.relink",params:{item:$movie,path:$input,relinkOthers:false}},
+      {id:"media.relink",params:{item:$audio,path:$wav,relinkOthers:false,match:{fileName:false}}},
+      {id:"sequence.settings",params:{name:$name}}
+    ')"
+  if ! result="$(filmcraft-cli --project "$candidate" --save run - <<< "$params")" ||
+    ! jq -es 'length == 3 and all(.[]; .ok == true) and all(.[0:2][]; (.result.relinked | length) == 1)' \
+      <<< "$result" >/dev/null; then
+    printf '%s\n' "$result" >&2
+    exit 1
+  fi
 
   failure='le projet possède des médias manquants ou des pistes désynchronisées'
-  # Le dossier de travail et le dossier public ont le même parent.
-  filmcraft-cli --project "$work/$project" exec media.findMissing | jq -e '.missing == []' >/dev/null
-  filmcraft-cli --project "$work/$project" inspect sequence | jq -e --arg name "$name" '
+  filmcraft-cli --project "$candidate" exec media.findMissing | jq -e '.missing == []' >/dev/null
+  filmcraft-cli --project "$candidate" inspect sequence | jq -e --arg name "$name" '
     def cuts: [.items[] | [.start, .duration, .sourceIn, .sourceOut]];
     select(.name == $name and (.video | length) == 1 and (.audio | length) == 3)
     | (.video[0] | cuts) as $video
     | ($video | length) > 0 and all(.audio[]; cuts == $video)
   ' >/dev/null
-  failure='nettoyage des fichiers intermédiaires échoué'
-  rm -f -- "$work"/.filmcraft-original-*.fcproj "$work"/..filmcraft-original-*.fcproj.lock \
-    "$work/.$project.lock" "$work/mic.wav" "$work/vad.txt" "$work/keep.txt" \
-    "$work/desktop.log" "$work/base.xml"
-  cd -- "$parent"
-  failure="impossible de publier le résultat : $destination"
-  mv -T --update=none-fail -- "$work" "$destination"
-  work=''
-  echo "✅ Projet FilmCraft généré : $destination/$project ($pauses)"
+  failure="impossible de publier le résultat : $project"
+  ln -T -- "$candidate" "$project"
+  echo "✅ Projet FilmCraft généré : $project ($pauses)"
   notify '🎬 Pré-montage VAD terminé' "$name : $pauses"
 )
 
