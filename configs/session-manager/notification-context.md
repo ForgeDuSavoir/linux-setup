@@ -59,16 +59,15 @@ Inventory of actual repository emitters and installed scripts:
 | --- | --- |
 | `scripts/pre-edit/pre-edit.sh` | Capture at processing start, before auto-editor; preserve an inherited recording snapshot. Completion/failure notifications and child operations share it. |
 | `configs/obs/scripts-lua/obs-post-record{,-gaming}.lua` | Capture on `OBS_FRONTEND_EVENT_RECORDING_STARTED`, with a two-second time budget; pass that immutable value to the background stop hook. Missing start event/reload during recording uses global, never the stop-time session. |
-| `configs/obs/scripts-sh/obs-post-record{,-gaming}.sh` | Accept the recording context as argument 2, export to pre-edit and use it for all notifications. No capture at recording stop. Without a supplied/inherited context, use global. |
+| `configs/obs/scripts-sh/obs-post-record{,-gaming}.sh` | Accept the recording context as argument 2, export to `pre-edit --pauses vad` and use it for all notifications. No capture at recording stop. Without a supplied/inherited context, use global. |
 | `scripts/safe-update/safe-update.sh` | System-wide operation; remains global through the existing untagged sender. No per-project ownership inferred. |
 | `scripts/text-tools/{dictation-start,dictation-stop,text-insert}.sh` | Global desktop/input-tool status; remains untagged/global. Scoping an entire recording/transcription across separate invocations would require a separate policy/state change, not a stop-time guess. |
-| `configs/kdenlive/scripts-sh/kdenlive-post-render.sh` | Existing completion-only hook lacks a render-start snapshot; remain global. Never capture the currently selected session at render completion. |
 | `configs/pi/{photocraft,filmcraft}/launch_*_ai.sh` | Immediate launcher errors remain global. No FilmCraft render-completion integration is added. |
 | [`transcribe-media`](../../scripts/transcribe-media/README.md) | Capture at job start and use that context for its completion notification. |
 | Pi [`session-notifications`](../pi/session-notifications/README.md) extension | `session-pi` passes confirmed launch context as environment and literal terminal command arguments. Capture once at `agent_start` (preserving that inherited origin), retain across retries/continuations, emit at `agent_settled`, not `agent_end`. No late active-context lookup; explicit global fallback, abort/reload suppression, distinct generic error title. Existing Pi requires idle `/reload`; new processes auto-load. |
 | Pi `ctx.ui.notify` calls | In-terminal UI messages, not desktop D-Bus notifications; unchanged and not the completion emitter. |
 
-For OBS, `bash configs/obs/configure_obs.sh --scripts-only` updates the hooks without replacing profiles or scenes. System Lua files require administrator authorization. Reload the hooks in OBS between recordings; a reload during a recording loses its start snapshot. Missing capture falls back to global.
+For OBS, `bash configs/obs/configure_obs.sh --scripts-only` updates the hooks without replacing profiles or scenes. When system Lua files change, administrator authorization may be required; reload Lua only between recordings, since a reload loses the start snapshot. Shell-only updates need no reload. Missing capture falls back to global.
 
 ## State and presentation
 

@@ -35,7 +35,6 @@ fi
 "$SCRIPT_DIR/pi/filmcraft/install_filmcraft_ai.sh"
 
 "$SCRIPT_DIR/obs/configure_obs.sh"
-#"$SCRIPT_DIR/kdenlive/configure_kdenlive.sh" #Not yet working
 
 echo
 echo "✓ All configurations installed successfully."

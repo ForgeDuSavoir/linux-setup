@@ -31,8 +31,8 @@ mkdir -p "$project_dir"
 mv "$video" "$project_dir/$filename"
 cd "$project_dir"
 
-# Run auto-editor workflow
-if pre-edit "$filename"; then
+# Select VAD explicitly so the hook does not depend on the CLI default.
+if pre-edit --pauses vad "$filename"; then
     notify "OBS Automation" "Pre-edit completed: $name"
 else
     notify "OBS Automation" "Pre-edit failed: $name"

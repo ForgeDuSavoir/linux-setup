@@ -69,6 +69,10 @@ with open(os.environ['NOTIFICATIONS'],'a') as f: f.write(json.dumps(sys.argv[1:]
     assert run('capture', check=False).returncode != 0
 
     # Real pre-edit wrapper, fake auto-editor failure after changing selection.
+    # The wrapper now checks FilmCraft availability before running auto-editor.
+    filmcraft = binary / 'filmcraft-cli'
+    filmcraft.write_text('#!/bin/sh\nexit 99\n')
+    filmcraft.chmod(0o700)
     auto = binary / 'auto-editor'
     auto.write_text('''#!/usr/bin/python3
 import json,os,pathlib
@@ -80,29 +84,32 @@ raise SystemExit(1)
     video = root / 'fixture.mkv'
     video.write_bytes(b'not-real-video')
     set_status(A)
-    result = subprocess.run(['/bin/bash', str(SETUP / 'scripts/pre-edit/pre-edit.sh'), str(video)],
+    result = subprocess.run(['/bin/bash', str(SETUP / 'scripts/pre-edit/pre-edit.sh'), '--pauses', 'volume', str(video)],
                             env=env, cwd=root, capture_output=True, text=True)
     assert result.returncode == 1
     assert json.loads(status_file.read_text())['active_session_id'] == B
     assert json.loads(log.read_text().splitlines()[-1])[1] == 'string:x-agora-context:session:' + A
 
     before_captures = calls_file.read_text()
-    result = subprocess.run(['/bin/bash', str(SETUP / 'scripts/pre-edit/pre-edit.sh'), str(video)],
+    result = subprocess.run(['/bin/bash', str(SETUP / 'scripts/pre-edit/pre-edit.sh'), '--pauses', 'volume', str(video)],
                             env={**env, 'AGORA_NOTIFICATION_CONTEXT': captured}, cwd=root,
                             capture_output=True, text=True)
     assert result.returncode == 1
     assert calls_file.read_text() == before_captures, 'inherited origin must not be queried again by a child'
     assert json.loads(log.read_text().splitlines()[-1])[1] == 'string:x-agora-context:session:' + A
 
-    # Both recording stop hooks propagate the earlier recording-start snapshot.
+    # Both recording stop hooks select VAD and preserve the recording-start snapshot.
     preedit = binary / 'pre-edit'
-    preedit.write_text('#!/bin/sh\n[ "$AGORA_NOTIFICATION_CONTEXT" = "session:' + A + '" ] || exit 9\nexit 0\n')
+    preedit.write_text('#!/bin/sh\n'
+                       '[ "$AGORA_NOTIFICATION_CONTEXT" = "session:' + A + '" ] || exit 9\n'
+                       '[ "$#" -eq 3 ] && [ "$1" = --pauses ] && [ "$2" = vad ] && '
+                       '[ "$3" = "$EXPECTED_RECORDING" ] && [ -f "$3" ]\n')
     preedit.chmod(0o700)
     for name in ('obs-post-record', 'obs-post-record-gaming'):
-        recording = root / (name + '.mkv')
+        recording = root / (name + " with spaces.mkv")
         recording.write_bytes(b'fixture')
         subprocess.run(['/bin/bash', str(SETUP / f'configs/obs/scripts-sh/{name}.sh'), str(recording), captured],
-                       env=env, cwd=root, check=True, capture_output=True, text=True)
+                       env={**env, 'EXPECTED_RECORDING': recording.name}, cwd=root, check=True, capture_output=True, text=True)
         assert json.loads(log.read_text().splitlines()[-1])[1] == 'string:x-agora-context:session:' + A
 
     # Validate actual OBS Lua hooks with a fake OBS API and no os.execute/io.popen.
@@ -142,5 +149,16 @@ assert(captures == 1 and executed[2]:find("'global'", 1, true))
     for name in ('obs-post-record', 'obs-post-record-gaming'):
         assert (lua_dir / (name + '.lua')).read_bytes() == (SETUP / f'configs/obs/scripts-lua/{name}.lua').read_bytes()
         assert (binary / (name + '.sh')).is_file()
+
+    # With matching Lua files, a shell-only update needs neither sudo nor an OBS reload.
+    sudo = binary / 'sudo'
+    sudo_log = root / 'sudo-called'
+    sudo.write_text('#!/bin/sh\ntouch "$SUDO_LOG"\nexit 1\n')
+    sudo.chmod(0o700)
+    result = subprocess.run(['/bin/bash', str(SETUP / 'configs/obs/configure_obs.sh'), '--scripts-only'],
+                            env={**env, 'OBS_LUA_DIR': str(lua_dir), 'SUDO_LOG': str(sudo_log)},
+                            check=True, capture_output=True, text=True)
+    assert 'Lua scripts unchanged' in result.stdout
+    assert not sudo_log.exists()
 
 print('Notification helper and real script wrappers: capture-once, literal arguments, global mode and OBS start/stop passed.')

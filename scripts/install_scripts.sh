@@ -20,6 +20,7 @@ bash "${SCRIPT_DIR}/concat-mp4/install_concat-mp4.sh"
 bash "${SCRIPT_DIR}/transcribe-media/install_transcribe-media.sh"
 bash "${SCRIPT_DIR}/photocraft-thumbnail/install_photocraft-thumbnail.sh"
 bash "${SCRIPT_DIR}/filmcraft-patch-desktop-audio/install_filmcraft-patch-desktop-audio.sh"
+bash "${SCRIPT_DIR}/pre-edit/install_vad_model.sh"
 bash "${SCRIPT_DIR}/pre-edit/install_pre-edit.sh"
 bash "${SCRIPT_DIR}/text-tools/install_text_tools.sh"
 

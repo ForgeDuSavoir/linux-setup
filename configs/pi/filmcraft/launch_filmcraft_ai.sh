@@ -51,15 +51,25 @@ if ! flock -n 9; then
     fail 'Another FilmCraft + assistant launch is already in progress.'
 fi
 
+# FilmCraft and the stdio bridge must inherit the same session-scoped token.
+# Never put it in argv, the MCP configuration, or shell traces.
+set +x
+if ! control_token="$(python3 -I -c 'import secrets; print(secrets.token_hex(32))')" ||
+    [[ ! "$control_token" =~ ^[0-9a-f]{64}$ ]]; then
+    fail 'Could not generate the FilmCraft control token.'
+fi
+
 if [[ -n "$PROJECT" ]]; then
     if ! SESSION_INFO="$("$SESSION_HELPER" "$PROJECT" "$SESSION_DIR")"; then
         fail 'Could not resolve the project conversation.'
     fi
     read -r SESSION_ID SESSION_STATE <<< "$SESSION_INFO"
-    nohup filmcraft --control 9876 "$PROJECT" >> "$STATE_DIR/filmcraft.log" 2>&1 < /dev/null 9>&- &
+    APP_ARGS=(--control 9876 "$PROJECT")
 else
-    nohup filmcraft --control 9876 --empty >> "$STATE_DIR/filmcraft.log" 2>&1 < /dev/null 9>&- &
+    APP_ARGS=(--control 9876 --empty)
 fi
+FILMCRAFT_CONTROL_TOKEN="$control_token" nohup filmcraft "${APP_ARGS[@]}" \
+    >> "$STATE_DIR/filmcraft.log" 2>&1 < /dev/null 9>&- &
 FILMCRAFT_PID=$!
 
 ready=false
@@ -94,7 +104,7 @@ fi
 
 # The dedicated Pi directory activates the project-local FilmCraft MCP override
 # after Pi's one-time project trust approval; other Pi sessions remain unaffected.
-if ! kitty --detach --directory "$SESSION_DIR" --title 'FilmCraft + assistant' \
+if ! FILMCRAFT_CONTROL_TOKEN="$control_token" kitty --detach --directory "$SESSION_DIR" --title 'FilmCraft + assistant' \
     "${PI_ARGS[@]}" 9>&-; then
     kill "$FILMCRAFT_PID" 2>/dev/null || true
     fail 'Could not start Pi; closing the FilmCraft instance started here.'

@@ -10,6 +10,22 @@ MIME_DIR="${HOME}/.local/share/mime"
 BIN_DIR="${HOME}/.local/bin"
 SKILL_DIR="${HOME}/.agents/skills/filmcraft"
 
+# Refresh authentication support without rewriting MIME or MCP preferences.
+if [[ $# == 1 && "$1" == --control-auth-only ]]; then
+    [[ -x "$BIN_DIR/filmcraft-ai-session" && -f "$SESSION_DIR/.pi/mcp.json" ]] || {
+        echo 'FilmCraft + assistant is not installed; run the full installer first.' >&2
+        exit 1
+    }
+    mkdir -p "$SKILL_DIR"
+    install -m 0755 "$SCRIPT_DIR/launch_filmcraft_ai.sh" "$BIN_DIR/filmcraft-ai"
+    install -m 0644 "$SCRIPT_DIR/../skills/filmcraft/SKILL.md" "$SKILL_DIR/SKILL.md"
+    echo '✓ FilmCraft launcher and skill updated; MIME and MCP settings unchanged.'
+    exit 0
+elif (( $# != 0 )); then
+    echo "Usage: $0 [--control-auth-only]" >&2
+    exit 2
+fi
+
 for tool in filmcraft filmcraft-cli pi kitty node update-mime-database xdg-mime; do
     if ! command -v "$tool" >/dev/null 2>&1; then
         echo "✗ $tool is required for FilmCraft + assistant." >&2
@@ -48,7 +64,7 @@ merge(process.argv[2], {
         command: 'filmcraft-cli',
         args: ['mcp', '--bridge', '127.0.0.1:9876'],
         enabled: false,
-        description: 'FilmCraft live desktop via localhost; unauthenticated, enable only for dedicated Pi sessions'
+        description: 'FilmCraft live desktop via authenticated localhost control; enable only for dedicated Pi sessions'
     }
 });
 merge(process.argv[3], {

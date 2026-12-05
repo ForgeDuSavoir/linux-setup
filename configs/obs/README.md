@@ -77,7 +77,14 @@ Both suites are included in `runtime/check.sh`.
 
 ## Existing automation / full settings
 
-`--scripts-only` still installs existing post-record hooks and can require sudo
-for system Lua files; reload scripts only between recordings. The no-argument
-`configure_obs.sh` still replaces OBS configuration with its existing backup
-behavior. **Do not use full configuration merely to migrate menu entries.**
+The Forge du Savoir and Gaming recording-stop hooks both run
+`pre-edit --pauses vad`. The project and desktop-audio WAV are written in a
+`*_premontage_vad/` folder beside the recording. The normal setup installs the
+Silero model; for an existing setup, see the [pre-edit setup](../../scripts/pre-edit/README.md).
+
+`--scripts-only` updates the hooks without touching scenes or profiles. If the
+system Lua files already match, only the shell hooks are installed and no OBS
+reload is needed. Otherwise administrator privileges may be needed for Lua;
+reload OBS scripts only between recordings. Without arguments, `configure_obs.sh`
+replaces the full OBS configuration after backing it up. **Do not use it just to
+update the hooks or migrate menu entries.**

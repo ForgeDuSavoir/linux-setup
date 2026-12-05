@@ -18,14 +18,21 @@ printf 'test project\n' > "$TMP/project with spaces/obs cut.fcproj"
 cat > "$TMP/bin/filmcraft" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$@" > "$TEST_FILMCRAFT_ARGS"
+[[ "${FILMCRAFT_CONTROL_TOKEN:-}" =~ ^[0-9a-f]{64}$ ]] || exit 1
+printf '%s' "$FILMCRAFT_CONTROL_TOKEN" | sha256sum > "$TEST_TOKEN_DIGEST"
 echo "$$" > "$TEST_APP_PID"
 touch "$TEST_LISTENER"
 trap 'rm -f "$TEST_LISTENER"; exit 0' TERM
 while true; do sleep 1; done
 EOF
-for tool in filmcraft-cli pi notify-send; do
-    printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/bin/$tool"
-done
+printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/bin/notify-send"
+cat > "$TMP/bin/filmcraft-cli" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "${FILMCRAFT_CONTROL_TOKEN:-}" =~ ^[0-9a-f]{64}$ ]]
+printf '%s' "$FILMCRAFT_CONTROL_TOKEN" | sha256sum | cmp - "$TEST_TOKEN_DIGEST"
+EOF
+printf '#!/usr/bin/env bash\nexec filmcraft-cli mcp --bridge 127.0.0.1:9876\n' > "$TMP/bin/pi"
 cat > "$TMP/bin/pgrep" <<'EOF'
 #!/usr/bin/env bash
 [[ "${TEST_EXISTING:-0}" == 1 ]]
@@ -37,10 +44,15 @@ EOF
 cat > "$TMP/bin/kitty" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$@" > "$TEST_KITTY_ARGS"
+[[ "$1" == --detach && "$2" == --directory && "$4" == --title ]] || exit 1
+shift 5
+exec "$@"
 EOF
 chmod +x "$TMP/bin/"*
 export HOME="$TMP/home" PATH="$TMP/bin:$PATH" TEST_LISTENER="$TMP/listener" \
-    TEST_KITTY_ARGS="$TMP/kitty-args" TEST_FILMCRAFT_ARGS="$TMP/filmcraft-args" TEST_APP_PID="$TMP/app-pid"
+    TEST_KITTY_ARGS="$TMP/kitty-args" TEST_FILMCRAFT_ARGS="$TMP/filmcraft-args" TEST_APP_PID="$TMP/app-pid" \
+    TEST_TOKEN_DIGEST="$TMP/token-digest" FILMCRAFT_CONTROL_TOKEN="$(printf '%064d' 0)"
+printf '%s' "$FILMCRAFT_CONTROL_TOKEN" | sha256sum > "$TMP/inherited-digest"
 
 if "$SCRIPT_DIR/launch_filmcraft_ai.sh" "$TMP/missing.fcproj" > "$TMP/out" 2>&1; then
     echo 'Missing project was accepted' >&2; exit 1
@@ -52,6 +64,8 @@ if "$SCRIPT_DIR/launch_filmcraft_ai.sh" "$TMP/project with spaces/obs cut.fcproj
 fi
 unset TEST_EXISTING
 "$SCRIPT_DIR/launch_filmcraft_ai.sh" "$TMP/project with spaces/obs cut.fcproj"
+! cmp -s "$TEST_TOKEN_DIGEST" "$TMP/inherited-digest" || { echo 'Inherited token was reused'; exit 1; }
+cp "$TEST_TOKEN_DIGEST" "$TMP/first-digest"
 python - "$TMP/filmcraft-args" "$TMP/kitty-args" "$TMP/project with spaces/obs cut.fcproj" "$TMP/home" <<'PY'
 import json, pathlib, sys
 app, kitty, project = (pathlib.Path(sys.argv[1]).read_text().splitlines(), pathlib.Path(sys.argv[2]).read_text().splitlines(), sys.argv[3])
@@ -75,6 +89,7 @@ fi
 kill "$(< "$TEST_APP_PID")" 2>/dev/null || true
 rm -f "$TEST_LISTENER"
 "$SCRIPT_DIR/launch_filmcraft_ai.sh" "$TMP/project with spaces/obs cut.fcproj"
+! cmp -s "$TEST_TOKEN_DIGEST" "$TMP/first-digest" || { echo 'First token was reused'; exit 1; }
 python - "$TMP/kitty-args" "$TMP/project with spaces/obs cut.fcproj" <<'PY'
 import pathlib, sys
 args = pathlib.Path(sys.argv[1]).read_text().splitlines()
@@ -110,4 +125,6 @@ for date, sid in [('2025-01-01','oldest-session'), ('2025-02-01','later-session'
 PY
 result="$("$SCRIPT_DIR/filmcraft-ai-session" "$TMP/legacy project.fcproj" "$TMP/home/.local/share/filmcraft-ai")"
 [[ "$result" == 'oldest-session existing' ]]
-echo '✓ FilmCraft launcher tests passed (first session, reopening, folder move, legacy first session, port collisions).'
+"$SCRIPT_DIR/launch_filmcraft_ai.sh"
+[[ "$(< "$TEST_FILMCRAFT_ARGS")" == $'--control\n9876\n--empty' ]]
+echo '✓ FilmCraft launcher tests passed (fresh shared token, first session, reopening, folder move, empty project, legacy first session, port collisions).'

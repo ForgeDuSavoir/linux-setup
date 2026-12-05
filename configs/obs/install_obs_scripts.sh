@@ -14,6 +14,17 @@ for name in obs-post-record obs-post-record-gaming; do
     fi
     install -m 0755 "${SCRIPT_DIR}/scripts-sh/${name}.sh" "${target}"
 done
+lua_changed=false
+for source in "${SCRIPT_DIR}/scripts-lua/"*.lua; do
+    if ! cmp -s -- "${source}" "${LUA_DIR}/${source##*/}"; then
+        lua_changed=true
+        break
+    fi
+done
+if [[ "${lua_changed}" == false ]]; then
+    echo 'OBS shell hooks installed; Lua scripts unchanged (no OBS reload needed).'
+    exit 0
+fi
 if [[ -d "${LUA_DIR}" && -w "${LUA_DIR}" ]]; then
     install -m 0644 "${SCRIPT_DIR}/scripts-lua/"*.lua "${LUA_DIR}/"
 elif sudo -n true 2>/dev/null; then
