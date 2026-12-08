@@ -11,7 +11,7 @@ bash "${SCRIPT_DIR}/artcraft-release-sync/install_artcraft-release-sync.sh"
 bash "${SCRIPT_DIR}/artcraft-release-sync/install_artcraft-installer.sh"
 
 bash "${SCRIPT_DIR}/safe-update/install_safe-update.sh"
-bash "${SCRIPT_DIR}/rollback-snapshot/install_rollback-snapshot.sh"
+bash "${SCRIPT_DIR}/rollback_snapshot.sh/install_rollback-snapshot.sh"
 
 bash "${SCRIPT_DIR}/run-obs-fds/install_run-obs-fds.sh"
 bash "${SCRIPT_DIR}/run-obs-gaming/install_run-obs-gaming.sh"

@@ -12,7 +12,7 @@ cd linux-setup
 bash scripts/safe-update/install_safe-update.sh
 ```
 
-Installing a wrapper does not install all its dependencies. See the [safe-update documentation](../scripts/safe-update/README.md) before using it. For desktop setup, start with the [Hyprland installer](../configs/hypr/install_hyprland_config.sh) and the [desktop deployment documentation](../runtime/R8-deployment.md). Keep compatible Hyprland, Quickshell, and session helpers together when updating that integration.
+Installing a wrapper does not install all its dependencies. See the [safe-update guide](safe-update.md) before using it and the [snapshot restoration guide](restore-snapshot.md) for recovery. For desktop setup, start with the [Hyprland installer](../configs/hypr/install_hyprland_config.sh) and the [desktop deployment documentation](../runtime/R8-deployment.md). Keep compatible Hyprland, Quickshell, and session helpers together when updating that integration.
 
 ## Before a full setup
 

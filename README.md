@@ -28,7 +28,8 @@ Read the [installation guide](docs/installation.md) before running any installer
 | --- | --- |
 | [`packages/`](packages/) | Application and tool installers |
 | [`configs/`](configs/) | Desktop, application, and service configuration |
-| [`scripts/`](scripts/) | [System updates](scripts/safe-update/README.md), [text tools](scripts/text-tools/README.md), and other utilities |
+| [`docs/`](docs/) | User guides: [system updates](docs/safe-update.md) and [snapshot restoration](docs/restore-snapshot.md) |
+| [`scripts/`](scripts/) | [Text tools](scripts/text-tools/README.md) and other utilities |
 | [`webapps/`](webapps/) | Firefox profiles and desktop entries for webapps |
 | [`runtime/`](runtime/) | [Desktop and media helper source, tests, and technical documentation](runtime/README.md) |
 

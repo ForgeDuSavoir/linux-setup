@@ -5,9 +5,10 @@ set -euo pipefail
 # Use the per-user runtime directory so separate users and private tests do not
 # share a predictable file in /tmp. Keep the lock inode after the run.
 LOCK_FILE="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is required}/safe-update.lock"
+original_umask="$(umask)"
 umask 077
-
 exec 200>"$LOCK_FILE"
+umask "$original_umask"
 
 if ! flock -n 200; then
     if command -v notify-send >/dev/null 2>&1; then
@@ -18,10 +19,15 @@ if ! flock -n 200; then
     exit 1
 fi
 
+SNAPPER_CONFIG=root
 SNAPSHOT_DESC="Before system update $(date '+%Y-%m-%d %H:%M:%S')"
+GRUB_DIR=/boot/grub
 LOG_DIR="${XDG_STATE_HOME:-${HOME}/.local/state}/linux-setup/logs"
-mkdir -p "$LOG_DIR"
-LOG_FILE="$(mktemp "${LOG_DIR}/safe-update-$(date '+%Y%m%d-%H%M%S')-XXXXXXXX.log")"
+LOG_FILE="$(
+    umask 077
+    mkdir -p "$LOG_DIR" &&
+        mktemp "${LOG_DIR}/safe-update-$(date '+%Y%m%d-%H%M%S')-XXXXXXXX.log"
+)"
 
 notify() {
     if command -v notify-send >/dev/null 2>&1; then
@@ -41,8 +47,7 @@ echo "==> Requesting sudo access..."
 sudo -v
 echo "✓ Sudo access granted."
 
-while true; do
-    sudo -n -v
+while sudo -n -v; do
     sleep 60
 done 200>&- 2>/dev/null &
 SUDO_KEEPALIVE_PID=$!
@@ -58,17 +63,64 @@ upgrade_system() {
     fi
 }
 
+prepare_snapshot_boot_entry() {
+    local id="$1"
+    sudo grub-mkconfig -o "$GRUB_DIR/grub.cfg" || return
+    if ! sudo grep -Eq '^[[:space:]]*configfile[[:space:]].*/grub-btrfs\.cfg"?[[:space:]]*$' "$GRUB_DIR/grub.cfg"; then
+        echo '✗ The main GRUB config does not load the grub-btrfs snapshot menu.'
+        return 1
+    fi
+    if ! sudo grep -Eq "^[[:space:]]*linux(efi)?[[:space:]].*[=,]subvol=\"?/?@/[.]snapshots/${id}/snapshot(\"|,|[[:space:]]|$)" "$GRUB_DIR/grub-btrfs.cfg"; then
+        echo "✗ No GRUB boot entry targets Snapper snapshot #$id."
+        return 1
+    fi
+}
+
 run_update() {
-    local failed=0 status
-    local snapshot='OK' system='Skipped — snapshot failed' secondary='Skipped — snapshot failed'
-    local artcraft_sync='Skipped — snapshot failed' artcraft_install='Skipped — snapshot failed'
-    local snapshot_list='Skipped — snapshot failed'
+    # Package managers and their children must not inherit the caller's umask.
+    umask 022
+    local failed=0 status snapshot_id='' fs_type fs_root mount_opts
+    local snapshot grub='Skipped — no verified snapshot'
+    local system secondary artcraft_sync artcraft_install
+    local snapshot_list='Skipped — no verified snapshot'
 
-    echo '==> Creating Btrfs snapshot...'
-    notify 'Safe update' 'Creating Btrfs snapshot...'
-    if sudo snapper create --description "$SNAPSHOT_DESC" --type single; then
-        notify 'Safe update' 'Snapshot created. Starting updates...'
+    if ! read -r fs_type fs_root mount_opts < <(findmnt -nro FSTYPE,FSROOT,VFS-OPTIONS -T /) ||
+        [[ "$fs_type" != btrfs || "$fs_root" != /@ || ",${mount_opts}," != *,rw,* ]]; then
+        snapshot='FAILED — expected Btrfs @ mounted read-write; no updates started'
+        failed=1
+    else
+        echo '==> Creating Btrfs snapshot...'
+        notify 'Safe update' 'Creating Btrfs snapshot...'
+        if snapshot_id="$(sudo snapper -c "$SNAPPER_CONFIG" create --type single --print-number \
+            --cleanup-algorithm number --userdata 'important=yes,source=safe-update' \
+            --description "$SNAPSHOT_DESC")"; then
+            if [[ "$snapshot_id" =~ ^[1-9][0-9]*$ ]]; then
+                snapshot="OK (#$snapshot_id)"
+                echo "==> Refreshing GRUB for Snapper snapshot #$snapshot_id..."
+                if prepare_snapshot_boot_entry "$snapshot_id"; then
+                    grub="OK (#$snapshot_id)"
+                else
+                    grub="FAILED — snapshot #$snapshot_id retained; no updates started"
+                    failed=1
+                fi
+            else
+                snapshot='FAILED — Snapper returned an invalid ID; no updates started'
+                failed=1
+            fi
+        else
+            status=$?
+            snapshot="FAILED (exit $status); no updates started"
+            failed=1
+        fi
+    fi
 
+    if (( failed )); then
+        system='Skipped — recovery point not verified'
+        secondary="$system"
+        artcraft_sync="$system"
+        artcraft_install="$system"
+    else
+        notify 'Safe update' "Snapshot #$snapshot_id listed in GRUB. Starting updates..."
         echo '==> Updating system packages...'
         if upgrade_system; then
             system='OK'
@@ -113,10 +165,6 @@ run_update() {
                 failed=1
             fi
         fi
-    else
-        status=$?
-        snapshot="FAILED (exit $status); no updates started"
-        failed=1
     fi
 
     if [[ -f /var/run/reboot-required ]]; then
@@ -127,10 +175,10 @@ run_update() {
         echo "✓ No reboot-required file found."
     fi
 
-    if [[ "$snapshot" == OK ]]; then
+    if [[ "$snapshot" == 'OK ('* ]]; then
         echo
         echo 'Available snapshots:'
-        if sudo snapper list; then
+        if sudo snapper -c "$SNAPPER_CONFIG" list; then
             snapshot_list='OK'
         else
             status=$?
@@ -140,7 +188,7 @@ run_update() {
     fi
 
     printf '\n==> Safe update summary\n'
-    printf '%-24s %s\n' 'Snapshot:' "$snapshot" 'System:' "$system" \
+    printf '%-24s %s\n' 'Snapshot:' "$snapshot" 'GRUB snapshot entry:' "$grub" 'System:' "$system" \
         'Topgrade (secondary):' "$secondary" 'ArtCraft sync:' "$artcraft_sync" \
         'ArtCraft installation:' "$artcraft_install" 'Snapshot list:' "$snapshot_list"
     return "$failed"
